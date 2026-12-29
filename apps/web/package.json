@@ -1,0 +1,28 @@
+{
+  "name": "@steph/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../../scripts/run-web-dev.mjs",
+    "dev:raw": "nuxi dev --host 0.0.0.0 --port 3000",
+    "build": "node ../../scripts/run-web-build.mjs",
+    "build:raw": "nuxi build",
+    "preview": "nuxi preview --host 0.0.0.0 --port 3000",
+    "postinstall": "nuxi prepare",
+    "typecheck": "nuxi typecheck"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.5",
+    "@fontsource-variable/inter-tight": "^5.2.5",
+    "@steph/markdown": "*",
+    "gsap": "^3.12.5",
+    "nuxt": "^3.15.1",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vue-tsc": "^2.2.0"
+  }
+}

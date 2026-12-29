@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.steph.site.mapper.EntryMapper">
+
+  <sql id="SummaryColumns">
+    `id`, `type`, `slug`, `title`, `summary`, `status`, `visibility`, `featured`,
+    `cover_url`, `project_url`, `repo_url`, `fragment_kind`, `lock_version`,
+    `published_at`, `created_at`, `updated_at`, `deleted_at`
+  </sql>
+
+  <sql id="AllColumns">
+    `id`, `type`, `slug`, `title`, `summary`, `content_md`, `status`, `visibility`, `featured`,
+    `cover_url`, `project_url`, `repo_url`, `fragment_kind`, `lock_version`,
+    `published_at`, `created_at`, `updated_at`, `deleted_at`
+  </sql>
+
+  <select id="pagePublic" resultType="com.steph.site.entity.EntryEntity">
+    SELECT <include refid="SummaryColumns"/>
+    FROM entries
+    <where>
+      status = 'PUBLISHED'
+      AND visibility = 'PUBLIC'
+      AND deleted_at = #{sentinel}
+      <if test="type != null and type != ''">AND type = #{type}</if>
+      <if test="kind != null and kind != ''">AND fragment_kind = #{kind}</if>
+      <if test="featuredOnly">AND featured = 1</if>
+      <if test="tag != null and tag != ''">
+        AND EXISTS (
+          SELECT 1 FROM entry_tags et
+          INNER JOIN tags t ON t.id = et.tag_id
+          WHERE et.entry_id = entries.id AND (t.slug = #{tag} OR t.name = #{tag})
+        )
+      </if>
+      <if test="q != null and q != ''">
+        AND (title LIKE CONCAT('%', #{q}, '%') ESCAPE '\\'
+          OR summary LIKE CONCAT('%', #{q}, '%') ESCAPE '\\'
+          OR content_md LIKE CONCAT('%', #{q}, '%') ESCAPE '\\')
+      </if>
+    </where>
+    ORDER BY COALESCE(published_at, created_at) DESC, id DESC
+  </select>
+
+  <select id="listFeaturedProjects" resultType="com.steph.site.entity.EntryEntity">
+    SELECT <include refid="SummaryColumns"/>
+    FROM entries
+    WHERE type = 'PROJECT' AND featured = 1 AND status = 'PUBLISHED' AND visibility = 'PUBLIC' AND deleted_at = #{sentinel}
+    ORDER BY COALESCE(published_at, created_at) DESC, id DESC
+    LIMIT #{limit}
+  </select>
+
+  <select id="listLatestPublic" resultType="com.steph.site.entity.EntryEntity">
+    SELECT <include refid="SummaryColumns"/>
+    FROM entries
+    WHERE type = #{type} AND status = 'PUBLISHED' AND visibility = 'PUBLIC' AND deleted_at = #{sentinel}
+    ORDER BY COALESCE(published_at, created_at) DESC, id DESC
+    LIMIT #{limit}
+  </select>
+
+  <select id="selectPublicBySlug" resultType="com.steph.site.entity.EntryEntity">
+    SELECT <include refid="AllColumns"/>
+    FROM entries
+    WHERE type = #{type} AND slug = #{slug}
+      AND status = 'PUBLISHED' AND visibility = 'PUBLIC' AND deleted_at = #{sentinel}
+    LIMIT 1
+  </select>
+
+  <select id="selectActiveById" resultType="com.steph.site.entity.EntryEntity">
+    SELECT <include refid="AllColumns"/>
+    FROM entries
+    WHERE id = #{id} AND deleted_at = #{sentinel}
+    LIMIT 1
+  </select>
+
+  <select id="selectActiveBySlug" resultType="com.steph.site.entity.EntryEntity">
+    SELECT <include refid="AllColumns"/>
+    FROM entries
+    WHERE type = #{type} AND slug = #{slug} AND deleted_at = #{sentinel}
+    LIMIT 1
+  </select>
+
+  <select id="pageAdmin" resultType="com.steph.site.entity.EntryEntity">
+    SELECT <include refid="SummaryColumns"/>
+    FROM entries
+    <where>
+      deleted_at = #{sentinel}
+      <if test="type != null and type != ''">AND type = #{type}</if>
+      <if test="status != null and status != '' and status != 'ALL'">AND status = #{status}</if>
+      <if test="visibility != null and visibility != '' and visibility != 'ALL'">AND visibility = #{visibility}</if>
+      <if test="tag != null and tag != ''">
+        AND EXISTS (
+          SELECT 1 FROM entry_tags et
+          INNER JOIN tags t ON t.id = et.tag_id
+          WHERE et.entry_id = entries.id AND (t.slug = #{tag} OR t.name = #{tag})
+        )
+      </if>
+      <if test="q != null and q != ''">
+        AND (title LIKE CONCAT('%', #{q}, '%') ESCAPE '\\'
+          OR summary LIKE CONCAT('%', #{q}, '%') ESCAPE '\\'
+          OR content_md LIKE CONCAT('%', #{q}, '%') ESCAPE '\\')
+      </if>
+    </where>
+    ORDER BY updated_at DESC, id DESC
+  </select>
+
+  <select id="pageTrash" resultType="com.steph.site.entity.EntryEntity">
+    SELECT <include refid="SummaryColumns"/>
+    FROM entries
+    WHERE deleted_at != #{sentinel}
+    ORDER BY deleted_at DESC, id DESC
+  </select>
+
+  <update id="updateWithLock">
+    UPDATE entries
+    SET slug = #{e.slug},
+        title = #{e.title},
+        summary = #{e.summary},
+        content_md = #{e.contentMd},
+        status = #{e.status},
+        visibility = #{e.visibility},
+        featured = #{e.featured},
+        cover_url = #{e.coverUrl},
+        project_url = #{e.projectUrl},
+        repo_url = #{e.repoUrl},
+        fragment_kind = #{e.fragmentKind},
+        published_at = #{e.publishedAt},
+        lock_version = lock_version + 1,
+        updated_at = CURRENT_TIMESTAMP(3)
+    WHERE id = #{e.id}
+      AND lock_version = #{e.lockVersion}
+      AND deleted_at = #{sentinel}
+  </update>
+
+  <update id="softDelete">
+    UPDATE entries
+    SET deleted_at = CURRENT_TIMESTAMP(3),
+        lock_version = lock_version + 1,
+        updated_at = CURRENT_TIMESTAMP(3)
+    WHERE id = #{id} AND deleted_at = #{sentinel}
+  </update>
+
+  <update id="restoreFromTrash">
+    UPDATE entries
+    SET deleted_at = #{sentinel},
+        slug = #{newSlug},
+        lock_version = lock_version + 1,
+        updated_at = CURRENT_TIMESTAMP(3)
+    WHERE id = #{id} AND deleted_at != #{sentinel}
+  </update>
+
+  <delete id="hardDeleteTrashed">
+    DELETE FROM entries WHERE id = #{id} AND deleted_at != #{sentinel}
+  </delete>
+
+</mapper>
