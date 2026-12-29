@@ -1,0 +1,64 @@
+---
+import { formatDate } from '../../domain/date.ts';
+import type { ProjectEntry } from '../../modules/projects.ts';
+import { PROJECTS_MODULE } from '../../modules/projects.ts';
+import Base from '../layout/Base.astro';
+import PrivateEntryNotice from '../components/PrivateEntryNotice.astro';
+import EntryHeader from './EntryHeader.astro';
+
+interface Props {
+  entry: ProjectEntry;
+  Content: any;
+}
+
+const { entry, Content } = Astro.props;
+---
+
+<Base title={`${entry.title} · Steph`} description={entry.summary} includePrivate={entry.visibility === 'private'}>
+  <article class="wrap detail" data-visibility={entry.visibility}>
+    <a class="back-link" href={PROJECTS_MODULE.path}>← 返回项目作品</a>
+
+    <EntryHeader
+      publishedAt={entry.publishedAt}
+      updatedAt={entry.updatedAt}
+      kindLabel="项目"
+      readingMinutes={entry.readingMinutes}
+      visibility={entry.visibility}
+      title={entry.title}
+      summary={entry.summary}
+      tags={entry.tags}
+    />
+
+    {(entry.url || entry.repo) && (
+      <div class="project-actions" data-reveal>
+        {entry.url && (
+          <a class="button-link button-link--primary" href={entry.url} target="_blank" rel="noopener noreferrer">访问项目 ↗</a>
+        )}
+        {entry.repo && (
+          <a class="button-link" href={entry.repo} target="_blank" rel="noopener noreferrer">查看源码 ↗</a>
+        )}
+      </div>
+    )}
+
+    {entry.cover && (
+      <div class="entry-media" data-reveal>
+        <img src={entry.cover} alt="" />
+      </div>
+    )}
+
+    <div class="prose" data-reveal>
+      <Content />
+    </div>
+
+    <footer class="detail-footer">
+      <span>项目起始于 {formatDate(entry.publishedAt)}</span>
+      <a href={PROJECTS_MODULE.path}>回到项目作品 ↑</a>
+    </footer>
+  </article>
+
+  <PrivateEntryNotice
+    visibility={entry.visibility}
+    modulePath={PROJECTS_MODULE.path}
+    slug={entry.slug}
+  />
+</Base>

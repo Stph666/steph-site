@@ -1,0 +1,35 @@
+{
+  "name": "steph-site",
+  "type": "module",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Steph 的个人网站（Astro 6 + Sveltia CMS）",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Stph666/steph-site.git"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/check-privacy.mjs",
+    "build:owner": "astro build --mode owner --outDir dist-owner",
+    "preview": "astro preview",
+    "preview:public": "astro preview --outDir dist",
+    "check:privacy": "node scripts/check-privacy.mjs",
+    "test": "node tests/architecture.test.ts",
+    "test:visual": "node scripts/verify-home.mjs",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/inter-tight": "^5.3.1",
+    "astro": "^6.4.8",
+    "gsap": "^3.15.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "sveltia-cms": "^0.0.0-stage"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

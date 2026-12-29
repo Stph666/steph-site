@@ -1,0 +1,76 @@
+---
+import { formatShortDate } from '../../domain/date.ts';
+import type { ProjectEntry } from '../../modules/projects.ts';
+import { PROJECTS_MODULE } from '../../modules/projects.ts';
+
+interface Props {
+  entries: ProjectEntry[];
+  showDevHints?: boolean;
+}
+
+const { entries, showDevHints = false } = Astro.props;
+---
+
+<header class="wrap page-head" data-reveal>
+  <p class="eyebrow">PROJECTS</p>
+  <h1 class="page-title">{PROJECTS_MODULE.label}</h1>
+  <p class="page-lead">{PROJECTS_MODULE.summary}</p>
+</header>
+
+<section class="wrap module-body" aria-label="项目列表">
+  {entries.length === 0 ? (
+    <div class="placeholder-panel" data-reveal>
+      <p class="placeholder-title">{showDevHints ? '项目作品位已经留好。' : '作品正在整理中。'}</p>
+      {showDevHints ? (
+        <p>在 <code>src/content/projects/</code> 放一篇 Markdown，写清 title、summary、tags 和可选的 url / repo，项目就会以独立卡片出现在这里并拥有详情页。</p>
+      ) : (
+        <p>正在构建的工具、实验与作品会陆续归档到这里，每个项目附带一句话取舍说明。</p>
+      )}
+    </div>
+  ) : (
+    <div class="project-grid">
+      {entries.map((entry, index) => (
+        <article
+          class="project-card"
+          data-visibility={entry.visibility}
+          data-reveal
+          style={`--delay: ${Math.min(index, 6) * 55}ms`}
+        >
+          {entry.cover && (
+            <a class="project-card-cover" href={`${PROJECTS_MODULE.path}/${entry.slug}`} aria-hidden="true" tabindex="-1">
+              <img src={entry.cover} alt="" loading="lazy" />
+            </a>
+          )}
+          <div class="project-card-body">
+            <div class="entry-meta">
+              <time datetime={entry.publishedAt}>{formatShortDate(entry.publishedAt)}</time>
+              <span class="entry-kind">项目</span>
+              {entry.visibility === 'private' && (
+                <span class="private-badge" title="仅自己可见">仅自己</span>
+              )}
+            </div>
+            <h2 class="project-card-title">
+              <a href={`${PROJECTS_MODULE.path}/${entry.slug}`}>{entry.title}</a>
+            </h2>
+            {entry.summary && <p class="entry-summary">{entry.summary}</p>}
+            {entry.tags.length > 0 && (
+              <div class="tag-row">
+                {entry.tags.map((tag) => <span class="tag-chip">#{tag}</span>)}
+              </div>
+            )}
+            {(entry.url || entry.repo) && (
+              <div class="project-links">
+                {entry.url && (
+                  <a class="text-btn text-btn--accent" href={entry.url} target="_blank" rel="noopener noreferrer">访问项目 ↗</a>
+                )}
+                {entry.repo && (
+                  <a class="text-btn" href={entry.repo} target="_blank" rel="noopener noreferrer">源码 ↗</a>
+                )}
+              </div>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  )}
+</section>

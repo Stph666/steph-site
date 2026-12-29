@@ -1,0 +1,72 @@
+# Dependencies & build caches
+node_modules/
+.astro/
+.npm-cache/
+.sveltia-tmp-*
+*.tsbuildinfo
+
+# Build outputs
+dist/
+dist-owner/
+
+# Local visual QA & evidence artifacts
+artifacts/
+/scripts/capture-motion-evidence.mjs
+
+# Agent handoff notes, raw research files & throwaway prototype
+/docs/HANDOFF.md
+/docs/refs.md
+/docs/research/
+/prototype/
+
+# Local private content (never commit to a public repository)
+/src/content/fragments/2026-12-22-private-draft.md
+/src/content/**/private-*.md
+
+# AI coding assistants & agent tool files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.cursor/
+.cursorrules
+.cursorrules.*
+.windsurf/
+.windsurfrules
+.codeium/
+.codex/
+.agents/
+AGENTS.md
+AGENTS.local.md
+.trae/
+.qoder/
+.kiro/
+.gemini/
+GEMINI.md
+.continue/
+.aider*
+.augment/
+.copilot/
+.github/copilot-instructions.md
+.workbuddy/
+.doubao/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editors, OS files, logs & test coverage
+.vscode/
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+*.bak
+coverage/
+.vercel/
+.netlify/

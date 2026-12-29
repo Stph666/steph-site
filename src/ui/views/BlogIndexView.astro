@@ -1,0 +1,69 @@
+---
+import { formatShortDate } from '../../domain/date.ts';
+import type { BlogEntry } from '../../modules/blog.ts';
+import { BLOG_MODULE } from '../../modules/blog.ts';
+
+interface Props {
+  entries: BlogEntry[];
+  showDevHints?: boolean;
+}
+
+const { entries, showDevHints = false } = Astro.props;
+---
+
+<header class="wrap page-head" data-reveal>
+  <p class="eyebrow">BLOG</p>
+  <h1 class="page-title">{BLOG_MODULE.label}</h1>
+  <p class="page-lead">{BLOG_MODULE.summary}</p>
+</header>
+
+<section class="wrap module-body" aria-label="技术博客文章">
+  {entries.length === 0 ? (
+    <div class="placeholder-panel" data-reveal>
+      <p class="placeholder-title">{showDevHints ? '博客框架已就绪。' : '文章正在路上。'}</p>
+      {showDevHints ? (
+        <p>把 Markdown 放进 <code>src/content/blog/</code>，写好标题、摘要和发布日期，文章就会出现在这里；正文保持静态 HTML，搜索、目录和代码高亮方案后续再按需接入。</p>
+      ) : (
+        <p>第一批文章正在整理：设计工程、动效实现与开发笔记。写好后会按时间顺序出现在这里。</p>
+      )}
+    </div>
+  ) : (
+    <div class="blog-grid">
+      {entries.map((entry, index) => (
+        <article
+          class="blog-card"
+          data-visibility={entry.visibility}
+          data-reveal
+          style={`--delay: ${Math.min(index, 6) * 55}ms`}
+        >
+          {entry.cover && (
+            <a class="blog-card-cover" href={`${BLOG_MODULE.path}/${entry.slug}`} aria-hidden="true" tabindex="-1">
+              <img src={entry.cover} alt="" loading="lazy" />
+            </a>
+          )}
+          <div class="blog-card-body">
+            <div class="entry-meta">
+              <time datetime={entry.publishedAt}>{formatShortDate(entry.publishedAt)}</time>
+              {entry.category && <span class="entry-kind">{entry.category}</span>}
+              {entry.readingMinutes && (
+                <span class="dot-sep">{entry.readingMinutes} 分钟阅读</span>
+              )}
+              {entry.visibility === 'private' && (
+                <span class="private-badge" title="仅自己可见">仅自己</span>
+              )}
+            </div>
+            <h2 class="blog-card-title">
+              <a href={`${BLOG_MODULE.path}/${entry.slug}`}>{entry.title}</a>
+            </h2>
+            {entry.summary && <p class="entry-summary">{entry.summary}</p>}
+            {entry.tags.length > 0 && (
+              <div class="tag-row">
+                {entry.tags.map((tag) => <span class="tag-chip">#{tag}</span>)}
+              </div>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  )}
+</section>

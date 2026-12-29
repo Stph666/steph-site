@@ -1,0 +1,9 @@
+---
+import { getSiteCatalog } from '../../adapters/astro/site.ts';
+import BlogIndexPage from '../../ui/views/BlogIndexPage.astro';
+
+const catalog = getSiteCatalog();
+const entries = await catalog.modules.blog.list();
+---
+
+<BlogIndexPage entries={entries} includePrivate={catalog.includePrivate} />
