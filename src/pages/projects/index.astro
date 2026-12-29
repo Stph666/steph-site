@@ -1,9 +1,0 @@
----
-import { getSiteCatalog } from '../../adapters/astro/site.ts';
-import ProjectsIndexPage from '../../ui/views/ProjectsIndexPage.astro';
-
-const catalog = getSiteCatalog();
-const entries = await catalog.modules.projects.list();
----
-
-<ProjectsIndexPage entries={entries} includePrivate={catalog.includePrivate} />

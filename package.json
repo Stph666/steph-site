@@ -1,35 +1,52 @@
 {
   "name": "steph-site",
-  "type": "module",
+  "version": "1.0.0",
   "private": true,
-  "version": "0.1.0",
-  "description": "Steph 的个人网站（Astro 6 + Sveltia CMS）",
+  "type": "module",
+  "description": "Steph 的个人全栈站点（Nuxt 3 + Vue 3 + Spring Boot 3 + MySQL + Redis）",
   "repository": {
     "type": "git",
     "url": "https://github.com/Stph666/steph-site.git"
   },
+  "license": "MIT",
+  "workspaces": [
+    "packages/markdown",
+    "apps/web",
+    "apps/admin"
+  ],
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build && node scripts/check-privacy.mjs",
-    "build:owner": "astro build --mode owner --outDir dist-owner",
-    "preview": "astro preview",
-    "preview:public": "astro preview --outDir dist",
-    "check:privacy": "node scripts/check-privacy.mjs",
-    "test": "node tests/architecture.test.ts",
-    "test:visual": "node scripts/verify-home.mjs",
-    "astro": "astro"
-  },
-  "dependencies": {
-    "@fontsource-variable/inter": "^5.3.2",
-    "@fontsource-variable/inter-tight": "^5.3.1",
-    "astro": "^6.4.8",
-    "gsap": "^3.15.1"
+    "dev": "node scripts/dev-up.mjs",
+    "dev:api": "node scripts/run-backend.mjs",
+    "dev:web": "node scripts/run-web-dev.mjs",
+    "dev:admin": "npm run dev --workspace=@steph/admin",
+    "build:markdown": "npm run build --workspace=@steph/markdown",
+    "build:web": "node scripts/run-web-build.mjs",
+    "build:admin": "node scripts/run-admin-build.mjs",
+    "build": "npm run build:markdown && npm run build:admin && npm run build:web",
+    "typecheck": "npm run typecheck --workspace=@steph/markdown && npm run typecheck --workspace=@steph/admin && npm run typecheck --workspace=@steph/web",
+    "lint": "eslint packages/markdown/src apps/admin/src apps/web/components apps/web/composables apps/web/pages apps/web/server apps/web/utils apps/web/app.vue apps/web/error.vue scripts",
+    "migrate": "node scripts/migrate-content.mjs",
+    "format": "prettier --write \"packages/markdown/src/**/*.{ts,css}\" \"apps/admin/src/**/*.{ts,vue,css}\" \"scripts/**/*.mjs\"",
+    "format:check": "prettier --check \"packages/markdown/src/**/*.{ts,css}\" \"apps/admin/src/**/*.{ts,vue,css}\" \"scripts/**/*.mjs\"",
+    "test": "npm run test --workspace=@steph/markdown",
+    "test:backend": "node scripts/run-backend-tests.mjs",
+    "test:motion": "node scripts/verify-motion.mjs",
+    "test:e2e": "node scripts/e2e-smoke.mjs"
   },
   "devDependencies": {
-    "playwright-core": "^1.66.1",
-    "sveltia-cms": "^0.0.0-stage"
+    "@eslint/js": "^9.17.0",
+    "@nuxt/schema": "3.21.11",
+    "@types/node": "^22.10.5",
+    "eslint": "9.35.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-vue": "^9.32.0",
+    "globals": "^15.14.0",
+    "playwright-core": "^1.49.1",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   }
 }

@@ -1,27 +1,30 @@
 # Dependencies & build caches
 node_modules/
-.astro/
-.npm-cache/
-.sveltia-tmp-*
-*.tsbuildinfo
-
-# Build outputs
+.nuxt/
+.output/
 dist/
-dist-owner/
+target/
+*.tsbuildinfo
+.cache/
+
+# Backend local runtime data (uploads, redis dev data, logs)
+backend/data/
+
+# Local private notes & backups (never commit to a public repository)
+/local-backup/
+/private-notes/
+private-*.md
 
 # Local visual QA & evidence artifacts
 artifacts/
-/scripts/capture-motion-evidence.mjs
+*.log
+*preview*.gif
 
-# Agent handoff notes, raw research files & throwaway prototype
+# Local handoff notes, raw research files & throwaway prototype
 /docs/HANDOFF.md
 /docs/refs.md
 /docs/research/
 /prototype/
-
-# Local private content (never commit to a public repository)
-/src/content/fragments/2026-12-22-private-draft.md
-/src/content/**/private-*.md
 
 # AI coding assistants & agent tool files
 .claude/
@@ -54,17 +57,17 @@ GEMINI.md
 .env
 .env.*
 !.env.example
+!.env.docker.example
 *.pem
 *.key
 
-# Editors, OS files, logs & test coverage
+# Editors, OS files & test coverage
 .vscode/
 .idea/
 .vs/
 .DS_Store
 Thumbs.db
 Desktop.ini
-*.log
 *.tmp
 *.bak
 coverage/

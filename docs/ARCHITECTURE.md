@@ -1,119 +1,79 @@
-# 架构说明 · Steph
+# 架构说明 · Steph 全栈 Monorepo
 
-> 目标：内容和业务规则不依赖 Astro、页面布局、CSS 或设计稿；前端可以重画甚至替换，而领域规则、模块语义和读取用例保持不变。
-> 原则：**先分层，再克制抽象**。只有一层真正需要的规则才建模，不引入框架、数据库或空插件系统。
+## 1. 总体结构
 
-## 1. 总览
-
-依赖方向严格单向：
+仓库采用 npm workspaces 管理的单仓多包结构，职责边界如下：
 
 ```text
-src/content/*.md
-      │
-      ▼
-src/adapters/astro/content-repository.ts   （唯一 getCollection 入口，负责读取、转换、隐私过滤）
-      │
-      ▼
-src/application/catalog.ts                 （只读用例：排序、分组、按 slug 读取）
-      │
-      ▼
-src/adapters/astro/site.ts                 （组合根：绑定仓库 + 当前构建模式）
-      │
-      ▼
-src/pages/**                               （路由薄绑定：只取数据 + 选视图）
-      │
-      ▼
-src/ui/** + src/styles/global.css          （纯表现层：视图、布局、设计 token）
+apps/web (Nuxt 3 SSR)  ──┐
+                         ├── HTTP /api/v1/** ──► backend (Spring Boot 3.3) ──► MySQL 9 (唯一内容源)
+apps/admin (Vue 3 SPA) ──┘         │                                      └─► 本地磁盘 uploads/
+                                   ├─ Redis：公开读缓存 (cache-aside) + 登录失败限流
+                                   └─ Spring Session JDBC：后台会话持久化
+
+packages/markdown ──► 同时被 apps/web（SSR 与客户端）与 apps/admin（实时预览）引用
 ```
 
-纯 TypeScript 内核：
+- **MySQL 是唯一内容源**：所有文章、项目、短记（含公开、草稿、定时发布、归档、私密与回收站）统一存放在 `entries` 表。公共门户不写任何内容，后台编辑只通过 API 更新数据库。
+- **共享渲染不跨库**：`packages/markdown` 只负责 Markdown → 安全 HTML（markdown-it + sanitize-html 白名单 + Shiki 高亮），不依赖数据库或框架。为避免把 Shiki 的 WASM/Node 依赖打进后台首屏包，后台实时预览走 `renderMarkdownSync`（无高亮或轻量回退），服务端正式渲染走异步 `renderMarkdown`（带 Shiki 高亮）。
 
-```text
-src/domain/        规则：可见性、日期、阅读时长、排序、模块语义
-      ▲
-src/modules/       三个模块的条目类型、语义描述、纯函数（如按年分组）
-      ▲
-src/application/   端口（ports.ts）+ 用例（catalog.ts）
-```
+## 2. 后端分层（backend）
 
-`domain`、`modules`、`application` 都不导入 `astro:*`、Astro 组件、样式或页面代码；测试里的依赖方向检查会拦住回退。
+包根：`com.steph.site`
 
-## 2. 每一层负责什么
+- `config/`：`SecurityConfig`（Cookie 会话、CSRF、CORS、BCrypt、权限拦截）、缓存与 Jackson 配置。
+- `controller/`：
+  - `PublicContentController`（`/api/v1/public/**`）：站点信息、公开内容分页与筛选（类型、标签、关键词）、详情、公开标签、关于页；**所有查询强制拼接 `status = PUBLISHED AND visibility = PUBLIC AND deleted_at IS NULL`**。
+  - `AdminContentController`（`/api/v1/admin/**`）：条目 CRUD、草稿/发布/归档/定时发布、快照列表与回滚、回收站列表/恢复/彻底删除（仅回收站条目可物理删除）、标签管理、统计、站点设置、账号改密、媒体上传、签名预览链接签发。
+- `service/`：业务编排（slug 唯一性、标签 upsert 与主标签 `entry_tags.is_primary`、乐观锁 `lockVersion` 校验失败返回 HTTP 409 `VERSION_CONFLICT`、快照生成、缓存失效、HMAC 预览 token 签发与校验）。
+- `mapper/`（MyBatis-Plus）与 `entity/` / `dto/`：持久化与传输对象分离；敏感字段（密码哈希等）绝不进入任何响应 DTO。
+- `db/migration/V1__init.sql`：Flyway 建表与初始数据约束；启动时若用户表为空，根据环境变量创建 BCrypt 初始管理员。
 
-| 层 | 目录 | 负责 | 明确不负责 |
-|---|---|---|---|
-| 领域 | `src/domain/` | 可见性判断、构建模式到隐私策略的映射、日期格式化、阅读时长估算、稳定排序、模块语义类型 | 文件读取、页面路由、颜色布局 |
-| 模块 | `src/modules/` | 各内容模型的字段；模块的 `id/path/label/summary/order`；时间线按年分组等模块规则 | 展示顺序以外的 UI、图标、样式 |
-| 应用 | `src/application/` | `ContentRepository` 端口；`createCatalog` 绑定仓库与可见性选项，向表现层提供排序后的列表、按 slug 获取、按年时间线 | 直接读取 Markdown、生成 HTML 路由、调用前端框架 |
-| Astro 适配器 | `src/adapters/astro/` | 把 Astro 集合转成领域对象；环境变量翻译；正文渲染句柄；组合根 | 业务规则、HTML 结构、CSS |
-| 界面 | `src/ui/` | Astro 布局、组件、视图；调用适配器渲染正文；只消费模块语义描述 | 直接调用 `getCollection`、判断隐私、复制业务规则 |
-| 路由 | `src/pages/` | `getStaticPaths`、取 props、选页面视图 | 复杂逻辑、重复的样式与渲染实现 |
-| 样式 | `src/styles/global.css` | 全站共享的 CSS token 与界面样式 | 内容规则、模块定义 |
+### 数据模型核心
 
-### 模块注册表
+- `entries`：统一承载 `BLOG` / `PROJECT` / `FRAGMENT` 三种内容类型，以及 `FRAGMENT` 的细分形态（`essay` / `note` / `quote` 等）。关键字段：`type`、`status`（`DRAFT`/`PUBLISHED`/`SCHEDULED`/`ARCHIVED`）、`visibility`（`PUBLIC`/`PRIVATE`）、`slug`、`title`、`summary`、`content_md`、`content_html`（冗余缓存或按需渲染）、`cover_url`、`primary_tag_id`、`seo_title`/`seo_description`、`published_at`、`scheduled_at`、`lock_version`、`deleted_at`。
+- `tags` 与 `entry_tags`：多对多关联，`is_primary` 标记主标签；公开标签计数只统计公开已发布条目。
+- `entry_snapshots`：手动保存/发布等关键节点保留历史正文与标题快照，支持后台回滚（回滚本身也生成一条新快照，不丢历史）。
+- `media`：后台上传图片元数据；文件落盘在 `UPLOAD_DIR`（本地默认 `backend/data/uploads`，Docker 卷 `/data/uploads`），通过 `/uploads/**` 提供静态访问。
+- `site_settings`：站点名称、简介、社交链接、关于页绑定等 KV 配置。
+- `SPRING_SESSION*`：Spring Session JDBC 自动维护的会话表。
 
-`src/modules/registry.ts` 是唯一登记处，当前按 `order` 排列：技术博客 → 项目作品 → 个人随笔。每个模块的语义定义写在各自的 `src/modules/*.ts`，导航直接从 `SITE_MODULES` 生成，新增标签不需要改界面里的硬编码列表。
+## 3. 认证、授权与防护
 
-### 唯一隐私入口
+- **认证**：`/api/v1/auth/login` 校验 BCrypt 密码成功后建立 Spring Session JDBC 会话，浏览器保存 `HttpOnly` Cookie（`SameSite=Lax`；生产 HTTPS 下设 `COOKIE_SECURE=true`）。
+- **CSRF**：非 GET/HEAD/OPTIONS 请求必须携带后端下发的 CSRF Token（请求头 `X-XSRF-TOKEN`），后台 Axios 拦截器自动读取 Cookie 中的 token 并附带。
+- **限流**：连续登录失败按用户名/IP 在 Redis 中计数，触发阈值后短时间拒绝尝试。
+- **预览**：未发布或私密草稿不能靠公开 URL 访问。后台点击预览调用受保护接口换取限时 HMAC token，再打开 `/preview?token=...`。Nuxt 服务端校验 token 签名与有效期，渲染时写入 `Cache-Control: no-store` 与 `X-Robots-Tag: noindex, nofollow`。
 
-- 只有 `src/adapters/astro/content-repository.ts` 可以调用 `getCollection()`；`scripts/check-privacy.mjs` 和 `tests/architecture.test.ts` 都会检查这一点。
-- `domain/visibility.ts` 的 `buildIncludesPrivate({ mode, dev })` 决定一次构建是否包含私密条目：公开生产构建永远 `false`，`owner` 构建为 `true`，dev 为 `true` 以便本地预览。
-- 过滤发生在仓库返回领域对象之前；公开构建不会生成私密详情页，私密正文/标题/标记不会进入产物。
-- dev 下的 `?view=visitor` 只是同一份已生成本地内容的**前端预览**，不是安全边界；真正的边界是公开构建在编译期排除。
+## 4. 缓存策略（Redis）
 
-## 3. 内容模型
+- 公开读接口采用 cache-aside，缓存键带统一前缀（如 `steph:cache:*`）与合理 TTL。
+- 后台任何写操作（新建、保存、发布、删除、标签或设置变更）调用缓存清理方法按前缀清除相关缓存，避免公开站读到旧内容。
+- 开发脚本拉起的隔离 Redis 实例禁用 AOF 与 RDB 落盘，不污染本机既有 Redis 数据文件。
 
-定义集中在 `src/content.config.ts`，实际文件按集合放在对应文件夹：
+## 5. 公共门户（apps/web）
 
-| 集合 | 目录 | 用途 | 字段 |
-|---|---|---|---|
-| `fragments` | `src/content/fragments/` | 个人记录；`kind: essay` 为长文，`kind: note` 为短记 | 公共字段 + `kind`，可选 `title/summary/cover/image` |
-| `blog` | `src/content/blog/` | 技术博客文章 | 公共字段 + 必填 `title`，可选 `summary/cover/category`，`tags[]` |
-| `projects` | `src/content/projects/` | 项目作品 | 公共字段 + 必填 `title`，可选 `summary/cover/url/repo`，`tags[]` |
+- **SSR 数据获取**：页面使用 `useAsyncData` / `$fetch` 请求后端公开 API；浏览器端直接访问 `/api`（由 Nitro `routeRules.proxy` 或 Nginx 代理到后端），SSR 阶段使用运行时配置 `apiInternal`（本地 `http://127.0.0.1:8080`，Docker 内 `http://backend:8080`）直连后端。
+- **URL 与 SEO**：
+  - 详情路径：`/blog/{slug}`、`/projects/{slug}`、`/fragments/{slug}`；
+  - 旧路径兼容：`/essays/**` 与 `/notes/**` 301 重定向到 `/fragments/**`，尾部斜杠统一去斜杠；
+  - 详情页输出 canonical、`og:title`/`og:description`/`og:image` 等 Open Graph 标签与 JSON-LD；
+  - `/rss.xml`、`/sitemap.xml`、`/robots.txt` 由 Nitro server routes 实时从公开 API 生成（仅包含公开已发布内容）。
+- **主题与动效**：主题状态保存在 `<html data-theme="...">` 与 `localStorage('steph-theme')`；动效由 GSAP 时间轴驱动（见 `docs/design-spec.md`），并完整支持 `prefers-reduced-motion` 和无 JavaScript 降级。
 
-公共字段：`publishedAt`（`YYYY-MM-DD`，引号更稳）、可选 `updatedAt`、`visibility: public | private`（默认 public）；`body` 与 `readingMinutes` 由适配器从正文生成，不写在 frontmatter。
+## 6. 管理后台（apps/admin）
 
-字段上的 `cover` 指文章/项目头图；`fragments` 的 `image` 保留原短记配图位置。两者都在 UI 中作为文章媒体渲染。
+- Vite 配置 `base: '/admin/'`，Vue Router 使用 `createWebHistory('/admin/')`，因此生产环境 Nginx 只需 `location /admin/ { try_files $uri $uri/ /admin/index.html; }`。
+- 视图结构：`WorkspaceView` 负责内容工作区（列表 + 编辑器 + 设置抽屉），其余独立页面包括标签管理、媒体库、回收站、站点设置、账号安全与登录页。
+- 编辑器自动保存采用防抖触发 + 携带 `lockVersion` 的增量 PUT，遇到 `409` 冲突时提示用户刷新或对比，不静默覆盖他人/其他标签页的修改。
 
-### 旧内容兼容
+## 7. 部署拓扑
 
-- 原 `essays/*` 与 `notes/*` 均迁移到 `src/content/fragments/`，分别补上 `kind: essay` / `kind: note`。
-- 旧路由 `/essays/:slug`、`/notes/:slug` 仍生成静态重定向（301）到 `/fragments/:slug`；真实文章 slug 不变。
-- 新模块统一详情路径：`/fragments/:slug`、`/blog/:slug`、`/projects/:slug`；索引路径来自注册表的 `path`。
+本地开发（`npm run dev`）：
+浏览器 `:3000`（Nuxt）/ `:5173/admin/`（Vite）──► `:8080`（Spring Boot）──► 本机 MySQL + 开发 Redis。
 
-## 4. 表现层与前端独立性
-
-- 领域/应用/模块只用 TypeScript，不感知 Astro、DOM、CSS；换成 React、Vue、纯静态模板时，理论上只需替换适配器与界面。
-- `src/adapters/astro/site.ts` 是组合根：仓库实现和 `includePrivate` 在这里绑定；换框架时提供同一 `Catalog` 形状即可。
-- `src/adapters/astro/content-repository.ts` 内部用 `WeakMap` 把领域条目和 Astro 原始条目关联，供 `render.ts` 渲染正文；这个 Astro 细节不会泄漏到领域对象上。
-- 模块定义只描述语义（名称、路径、简介、顺序），颜色、字体、圆角、动效全在 `src/styles/global.css` 的 token 和组件类中。改视觉不需要碰规则层。
-- 首页由独立 `HomePage` / `HomeView` / `MotionStudio`（`src/ui/components/home/MotionStudio.astro`）组成，不读取内容集合；动效逻辑纯 TS 集中在 `src/ui/motion/`：`floating-header.ts`（Header 哨兵，不依赖 GSAP）与 `static-home.ts`（reduced-motion 静态分支 + Studio 静态切换控制器）随首页小 bundle 加载；`hero-timeline.ts`（首屏 1.95s 文字与句号演员编排、挂载 Studio，导出 `mountHomeMotion`）作为动态 chunk 仅在非 reduce 分支加载；`studio-config.ts` 为纯 TS 缓动/预设/曲线几何（不 import GSAP），`studio-timeline.ts` 负责时间轴状态机。`FragmentsIndexView` 用于 `/fragments/` 模块，既有 `variant` API 保留以兼容调用。
-- 博客/项目先给内容模型、列表与详情骨架；语法高亮增强、图注、TOC、搜索等能力后续在独立适配器/视图里加，正文仍是静态 HTML。
-
-## 5. 如何新增一个模块（按需，不提前抽象）
-
-1. 在 `src/modules/` 新建模块文件：声明条目接口和 `defineModule({ id, path, label, summary, order })`，把纯规则放在同文件或领域层。
-2. 在 `src/modules/registry.ts` 登记模块定义。
-3. 在 `src/content.config.ts` 增加集合 schema（若模块需要独立内容文件）；在 `application/ports.ts` 的 `ModuleEntryMap` 增加条目类型。
-4. 在 `adapters/astro/content-repository.ts` 增加转换与列表映射；正文需要渲染时扩展到 `render.ts`。
-5. 在 `ui/views/` 写视图，`pages/` 写薄路由；样式追加到共享 token 体系。
-
-只要不改公共规则，已有模块无需改动。
-
-## 6. 验证命令
-
-```bash
-npm test          # 领域规则、用例、依赖方向、隐私单入口（Node 原生跑 TS，无额外测试依赖）
-npm run build     # 公开构建 + 隐私指纹扫描
-npm run build:owner  # 站长构建（包含私密条目，输出到 dist-owner/）
-```
-
-> 注意：当某集合暂时没有 Markdown 文件时，Astro glob loader 会提示集合为空，这是预期提示，不是错误；放入 Markdown 后消失。
-> 若把某集合删到一篇不剩，Astro 6 可能沿用 `node_modules/.astro/data-store.json` 中的旧条目；删除 `node_modules/.astro` 与 `.astro` 生成缓存后重建即可。
-
-## 7. 当前边界与后续事项
-
-- 技术博客已具备模型、列表与详情框架；代码高亮增强与复制、图注、分类筛选、TOC、搜索按需迭代。
-- 项目作品已支持列表、详情、`url`/`repo` 外链与标签。
-- `astro.config.mjs` 暂未固定 `site`；绑定正式域名时添加 `site` 配置，以保证 canonical/重定向的绝对地址准确。
-- 首页视觉已按 `docs/design-spec.md` 第 3 版（方向 B，对照 `jitter.video` 线上实测复刻）实施：桌面白底大留白文字 Hero（两行遮罩升起 + 句号紫方块演员闭环）+ 下方独立 Motion Studio 动效实验模块 + 三张模块入口卡 + 极简 Footer；GSAP 与字体只进入表现层依赖，领域/应用/模块依赖方向未变。fragments 的可见名为「个人随笔」，内部 id/path 不变。
+Docker Compose：
+浏览器 `:8088`（`gateway` Nginx）─┬─ `/admin/` → 镜像内静态 `dist`
+                                ├─ `/api/` → `backend:8080`
+                                ├─ `/uploads/` → `uploads-data` 卷
+                                └─ `/` → `web:3000`（Nuxt `.output` Node 服务）──► `backend:8080` / MySQL / Redis。

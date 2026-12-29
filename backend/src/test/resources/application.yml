@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:steph_site_test}?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=Asia/Shanghai
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+app:
+  upload-dir: ${java.io.tmpdir}/steph-test-uploads
+  public-web-url: http://localhost:3000
+  preview-secret: integration-test-preview-secret-key-123456
+  admin-initial-username: itadmin
+  admin-initial-password: IntegrationTestPass123!
+  allowed-origins: http://localhost:3000,http://localhost:5173
+
+logging:
+  level:
+    com.steph.site: warn
