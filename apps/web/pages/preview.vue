@@ -30,7 +30,8 @@
 </template>
 
 <script setup lang="ts">
-import { renderMarkdown, renderMarkdownSync } from '@steph/markdown';
+import { renderMarkdownSync } from '@steph/markdown';
+import { renderMarkdown } from '@steph/markdown/server';
 import { setHeader, setResponseStatus } from 'h3';
 
 const route = useRoute();

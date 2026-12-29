@@ -15,7 +15,7 @@ packages/markdown ──► 同时被 apps/web（SSR 与客户端）与 apps/adm
 ```
 
 - **MySQL 是唯一内容源**：所有文章、项目、短记（含公开、草稿、定时发布、归档、私密与回收站）统一存放在 `entries` 表。公共门户不写任何内容，后台编辑只通过 API 更新数据库。
-- **共享渲染不跨库**：`packages/markdown` 只负责 Markdown → 安全 HTML（markdown-it + sanitize-html 白名单 + Shiki 高亮），不依赖数据库或框架。为避免把 Shiki 的 WASM/Node 依赖打进后台首屏包，后台实时预览走 `renderMarkdownSync`（无高亮或轻量回退），服务端正式渲染走异步 `renderMarkdown`（带 Shiki 高亮）。
+- **共享渲染不跨库**：`packages/markdown` 的默认入口（`@steph/markdown`）只提供同步纯函数渲染（markdown-it + sanitize-html 白名单 + 轻量代码块转义），不含任何 Shiki 运行时，因此后台浏览器预览直接引用它、构建产物完全不打包 Shiki；服务端与 SSR 语法高亮从独立子路径入口 `@steph/markdown/server` 引入异步 `renderMarkdown`（内部共享单例 Shiki 高亮器）。
 
 ## 2. 后端分层（backend）
 

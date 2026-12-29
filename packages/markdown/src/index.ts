@@ -18,53 +18,7 @@ export interface MarkdownRenderResult {
   wordCount: number;
 }
 
-const SHIKI_LANGS = [
-  'plaintext',
-  'markdown',
-  'javascript',
-  'typescript',
-  'jsx',
-  'tsx',
-  'vue',
-  'html',
-  'css',
-  'json',
-  'yaml',
-  'bash',
-  'shell',
-  'sql',
-  'java',
-  'python',
-  'c',
-  'cpp',
-  'csharp',
-  'go',
-  'rust',
-  'diff',
-  'xml',
-] as const;
-
-const SHIKI_THEME = 'github-dark-default';
-
-let highlighterPromise: Promise<Highlighter> | null = null;
-
-/** Load Shiki once and share it across requests/previews. */
-export function getHighlighter(): Promise<Highlighter> {
-  if (!highlighterPromise) {
-    highlighterPromise = import('shiki')
-      .then(({ createHighlighter }) =>
-        createHighlighter({
-          themes: [SHIKI_THEME],
-          langs: [...SHIKI_LANGS],
-        }),
-      )
-      .catch((err) => {
-        highlighterPromise = null;
-        throw err;
-      });
-  }
-  return highlighterPromise;
-}
+export const SHIKI_THEME = 'github-dark-default';
 
 function decodeEntities(input: string): string {
   return input
@@ -332,10 +286,4 @@ export function renderMarkdownSync(markdown: string, highlighter: Highlighter | 
 
   const plainText = plainTextOf(source);
   return { html, toc, plainText, readingTimeMinutes, wordCount };
-}
-
-/** Async convenience that ensures Shiki is ready for syntax-highlighted rendering. */
-export async function renderMarkdown(markdown: string): Promise<MarkdownRenderResult> {
-  const highlighter = await getHighlighter();
-  return renderMarkdownSync(markdown, highlighter);
 }

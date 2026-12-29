@@ -47,7 +47,8 @@
 </template>
 
 <script setup lang="ts">
-import { renderMarkdown, renderMarkdownSync, type TocItem } from '@steph/markdown';
+import { renderMarkdownSync, type TocItem } from '@steph/markdown';
+import { renderMarkdown } from '@steph/markdown/server';
 
 const props = defineProps<{ typeSegment: string }>();
 

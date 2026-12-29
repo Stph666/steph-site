@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown, renderMarkdownSync } from './index';
+import { renderMarkdownSync } from './index';
+import { renderMarkdown } from './server';
 
 describe('packages/markdown', () => {
   it('strips script tags, inline handlers, javascript: links and unsafe images', () => {
