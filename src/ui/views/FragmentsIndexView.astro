@@ -1,0 +1,33 @@
+---
+import type { FragmentYearGroup } from '../../modules/fragments.ts';
+import { FRAGMENTS_MODULE } from '../../modules/fragments.ts';
+import FragmentTimeline from '../components/FragmentTimeline.astro';
+
+interface Props {
+  groups: FragmentYearGroup[];
+  variant?: 'home' | 'module';
+}
+
+const { groups, variant = 'module' } = Astro.props;
+const isHome = variant === 'home';
+const emptyText = isHome
+  ? '还没有内容。去「写作」添加第一条记录吧。'
+  : '还没有记录。';
+---
+
+{isHome ? (
+  <section class="wrap hero" data-reveal>
+    <h1>Steph</h1>
+    <p>随手记下一些想法，偶尔写长一点。这里没有目的地，只是慢慢积累的痕迹。</p>
+  </section>
+) : (
+  <header class="wrap page-head" data-reveal>
+    <p class="eyebrow">FRAGMENTS</p>
+    <h1 class="page-title">{FRAGMENTS_MODULE.label}</h1>
+    <p class="page-lead">{FRAGMENTS_MODULE.summary}</p>
+  </header>
+)}
+
+<section class="wrap timeline" aria-label="时间线">
+  <FragmentTimeline groups={groups} emptyText={emptyText} />
+</section>

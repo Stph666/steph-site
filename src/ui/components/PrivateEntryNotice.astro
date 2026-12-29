@@ -1,0 +1,22 @@
+---
+import type { Visibility } from '../../domain/visibility.ts';
+
+interface Props {
+  visibility: Visibility;
+  modulePath: string;
+  slug: string;
+}
+
+const { visibility, modulePath, slug } = Astro.props;
+const isDev = import.meta.env.DEV;
+---
+
+{isDev && visibility === 'private' && (
+  <section class="wrap visitor-blocked" data-only="visitor">
+    <h1>这一页仅自己可见</h1>
+    <p>当前是访客视图，私密内容已隐藏。</p>
+    <a class="text-btn text-btn--accent" href={`${modulePath}/${slug}?view=owner`}>
+      切回站长视图 →
+    </a>
+  </section>
+)}

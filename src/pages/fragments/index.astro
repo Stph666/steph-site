@@ -1,0 +1,9 @@
+---
+import { getSiteCatalog } from '../../adapters/astro/site.ts';
+import FragmentsIndexPage from '../../ui/views/FragmentsIndexPage.astro';
+
+const catalog = getSiteCatalog();
+const groups = await catalog.modules.fragments.timeline();
+---
+
+<FragmentsIndexPage groups={groups} includePrivate={catalog.includePrivate} />

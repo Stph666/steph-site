@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+
+# Sitemap: uncomment once the production domain is bound in astro.config.mjs
+# Sitemap: https://<your-domain>/sitemap-index.xml

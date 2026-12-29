@@ -1,0 +1,263 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../../styles/global.css';
+import '../../styles/fonts.css';
+import interTightFontUrl from '../../../node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url';
+import interFontUrl from '../../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import ModuleNav from '../components/ModuleNav.astro';
+import { SITE_MODULES } from '../../modules/registry.ts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  includePrivate?: boolean;
+  home?: boolean;
+}
+
+const {
+  title = 'Steph · 个人随笔',
+  description = '一些简单的记录、短文与随想。',
+  includePrivate = false,
+  home = false,
+} = Astro.props;
+
+const SITE_NAME = 'Steph';
+const isDev = import.meta.env.DEV;
+const isOwnerBuild = import.meta.env.MODE === 'owner';
+const viewUrl = (view: 'owner' | 'visitor') => {
+  const url = new URL(Astro.url);
+  url.searchParams.set('view', view);
+  return url.pathname + url.search;
+};
+---
+
+<!doctype html>
+<html lang="zh-CN" data-page={home ? 'home' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" as="font" type="font/woff2" href={interTightFontUrl} crossorigin />
+    {home && <link rel="preload" as="font" type="font/woff2" href={interFontUrl} crossorigin />}
+    {home ? (
+      <meta name="theme-color" content="#ffffff" />
+    ) : (
+      <>
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)" />
+      </>
+    )}
+    <title>{title}</title>
+    <noscript>
+      <style>
+        [data-reveal] { opacity: 1 !important; transform: none !important; }
+      </style>
+    </noscript>
+    <script is:inline>
+      (function () {
+        var view =
+          new URLSearchParams(window.location.search).get('view') === 'visitor'
+            ? 'visitor'
+            : 'owner';
+        document.documentElement.dataset.view = view;
+        try {
+          var saved = localStorage.getItem('liubai-theme');
+          var theme =
+            saved ||
+            (window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {}
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('js-reveal');
+        }
+      })();
+    </script>
+    {home && (
+      <script is:inline>
+        // Desktop motion visitors: hold the hero at its animation start pose from
+        // first paint so the final frame never flashes before GSAP takes over.
+        // Removed by the home controller on mount (or by its failsafe timeout).
+        if (
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+          window.matchMedia('(min-width: 1025px)').matches
+        ) {
+          document.documentElement.classList.add('hero-will-animate');
+        }
+      </script>
+    )}
+    <ClientRouter />
+  </head>
+  <body id="top" class:list={[{ 'home-body': home }]}>
+    {home && <div class="home-header-sentinel" aria-hidden="true"></div>}
+    <header class:list={['site-header', { 'site-header--home': home }]} data-home-header={home ? '' : undefined}>
+      <div class:list={['wrap', 'header-inner', { 'home-header-inner': home }]}>
+        <a class="brand" href="/" aria-label={`${SITE_NAME} 首页`}>
+          {!home && <span class="brand-dot" aria-hidden="true"></span>}
+          <span>{SITE_NAME}</span>
+        </a>
+
+        <ModuleNav currentPath={Astro.url.pathname} />
+
+        {!home && <div class="header-actions">
+          {(isDev || isOwnerBuild) && (
+            <>
+              {isDev && (
+                <>
+                  <a class="text-btn" data-only="owner" href={viewUrl('visitor')} title="隐藏私密内容，预览访客视角">
+                    访客视图
+                  </a>
+                  <a class="text-btn" data-only="visitor" href={viewUrl('owner')} title="显示私密内容">
+                    站长视图
+                  </a>
+                </>
+              )}
+              {(isDev || includePrivate) && (
+                <a class="text-btn text-btn--accent" data-only={isDev ? 'owner' : undefined} href="/admin/index.html" data-astro-reload>
+                  写作
+                </a>
+              )}
+            </>
+          )}
+          <button
+            class="icon-btn"
+            type="button"
+            data-theme-toggle
+            aria-label="切换深浅色模式"
+            title="切换深浅色模式"
+          >
+            <svg class="theme-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="theme-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+            </svg>
+          </button>
+        </div>}
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    {home ? (
+      <footer class="wrap home-footer">
+        <span>© {new Date().getFullYear()} {SITE_NAME}</span>
+        <nav class="home-footer__nav" aria-label="页脚导航">
+          {SITE_MODULES.map((module) => <a href={module.path}>{module.label}</a>)}
+          <a href="#top">Back to top ↑</a>
+        </nav>
+      </footer>
+    ) : (
+      <footer class="wrap site-footer">
+        <span>© {new Date().getFullYear()} {SITE_NAME}</span>
+        <span>慢慢写，慢慢记。</span>
+      </footer>
+    )}
+
+    <script>
+      const applySavedTheme = () => {
+        try {
+          const saved = localStorage.getItem('liubai-theme');
+          const theme =
+            saved ||
+            (window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch {}
+      };
+
+      const syncView = () => {
+        const view =
+          new URLSearchParams(window.location.search).get('view') === 'visitor'
+            ? 'visitor'
+            : 'owner';
+        document.documentElement.dataset.view = view;
+      };
+
+      let revealObserver: IntersectionObserver | undefined;
+      let revealFailsafe = 0;
+      const stopReveal = () => {
+        revealObserver?.disconnect();
+        revealObserver = undefined;
+        window.clearTimeout(revealFailsafe);
+      };
+
+      const setup = () => {
+        applySavedTheme();
+        syncView();
+
+        const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+        if (toggle && !toggle.dataset.bound) {
+          toggle.dataset.bound = 'true';
+          toggle.addEventListener('click', () => {
+            const next =
+              document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            try {
+              localStorage.setItem('liubai-theme', next);
+            } catch {}
+            toggle.setAttribute(
+              'aria-label',
+              next === 'dark' ? '切换到浅色模式' : '切换到深色模式'
+            );
+          });
+        }
+
+        const targets = document.querySelectorAll<HTMLElement>(
+          '[data-reveal]:not(.is-visible)'
+        );
+        if (!targets.length) return;
+
+        stopReveal();
+
+        if (!('IntersectionObserver' in window)) {
+          targets.forEach((el) => el.classList.add('is-visible'));
+          return;
+        }
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.01, rootMargin: '0px 0px 40px 0px' }
+        );
+        revealObserver = observer;
+        targets.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight + 40 && rect.bottom > 0) {
+            requestAnimationFrame(() => {
+              el.classList.add('is-visible');
+              observer.unobserve(el);
+            });
+          } else {
+            observer.observe(el);
+          }
+        });
+        // Failsafe: never leave content hidden if an observer callback is throttled.
+        revealFailsafe = window.setTimeout(() => {
+          targets.forEach((el) => el.classList.add('is-visible'));
+        }, 1400);
+      };
+
+      document.addEventListener('astro:after-swap', () => {
+        applySavedTheme();
+        syncView();
+      });
+      document.addEventListener('astro:before-swap', stopReveal);
+      document.addEventListener('astro:page-load', setup);
+      setup();
+    </script>
+  </body>
+</html>

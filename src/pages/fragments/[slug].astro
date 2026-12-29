@@ -1,0 +1,20 @@
+---
+import { renderEntryBody } from '../../adapters/astro/render.ts';
+import { getSiteCatalog } from '../../adapters/astro/site.ts';
+import type { FragmentEntry } from '../../modules/fragments.ts';
+import FragmentDetailView from '../../ui/views/FragmentDetailView.astro';
+
+export async function getStaticPaths() {
+  const catalog = getSiteCatalog();
+  const entries = await catalog.modules.fragments.list();
+  return entries.map((entry) => ({
+    params: { slug: entry.slug },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props as { entry: FragmentEntry };
+const { Content } = await renderEntryBody(entry);
+---
+
+<FragmentDetailView entry={entry} Content={Content} />
