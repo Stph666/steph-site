@@ -1,0 +1,388 @@
+@import 'tailwindcss/theme.css';
+@import 'tailwindcss/utilities.css';
+
+@theme inline {
+  --color-brand: var(--accent);
+  --color-brand-hover: var(--a-brand-hover);
+  --color-brand-soft: var(--a-brand-soft);
+  --color-brand-ink: var(--a-brand-ink);
+}
+
+/* Theme tokens shared with main.css so the workbench inherits the public site palette. */
+.admin-scope {
+  --a-canvas: #f8f7fb;
+  --a-panel: var(--card-bg);
+  --a-subtle: #faf9fc;
+  --a-muted: #f2f0f7;
+  --a-hover: var(--surface-hover);
+  --a-selected: #f2ecff;
+  --a-selected-border: #d8c8ff;
+  --a-border: var(--border);
+  --a-border-strong: var(--border-strong);
+  --a-ink: var(--ink);
+  --a-sub: var(--muted);
+  --a-soft: var(--soft);
+  --a-faint: #9b95aa;
+  --a-brand: #b593ff;
+  --a-brand-hover: #a37ef5;
+  --a-brand-ink: var(--accent-deep);
+  --a-brand-soft: var(--accent-soft);
+  --a-btn-primary-bg: var(--accent);
+  --a-btn-primary-fg: #19171c;
+  --a-code-bg: var(--code-bg);
+  --a-code-fg: var(--code-fg);
+  color: var(--a-ink);
+}
+
+html[data-theme='dark'] .admin-scope {
+  --a-canvas: #15141b;
+  --a-panel: #1b1a22;
+  --a-subtle: #191820;
+  --a-muted: #24222d;
+  --a-hover: #252330;
+  --a-selected: #2b2442;
+  --a-selected-border: rgba(181, 147, 255, 0.34);
+  --a-faint: #827d90;
+}
+
+/* Custom component primitives — scoped under .admin-scope only */
+.admin-scope .btn,
+.admin-scope .btn-primary,
+.admin-scope .btn-secondary,
+.admin-scope .btn-danger,
+.admin-scope .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.admin-scope .btn-primary {
+  background: var(--a-btn-primary-bg);
+  color: var(--a-btn-primary-fg);
+  border: 1px solid transparent;
+  padding: 8px 16px;
+  box-shadow: 0 4px 14px rgba(122, 64, 237, 0.12);
+}
+.admin-scope .btn-primary:hover:not(:disabled) {
+  background: #c4a9ff;
+  transform: translateY(-1px);
+}
+html[data-theme='dark'] .admin-scope .btn-primary:hover:not(:disabled) {
+  background: #c8adff;
+}
+
+.admin-scope .btn-secondary {
+  background: var(--a-panel);
+  border: 1px solid var(--a-border-strong);
+  color: var(--a-ink);
+  padding: 7px 14px;
+}
+.admin-scope .btn-secondary:hover:not(:disabled) {
+  background: var(--a-hover);
+  border-color: var(--accent);
+}
+
+.admin-scope .btn-ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--a-sub);
+  padding: 7px 12px;
+}
+.admin-scope .btn-ghost:hover:not(:disabled) {
+  background: var(--a-hover);
+  color: var(--a-ink);
+}
+
+.admin-scope .btn-danger {
+  background: #fef3f2;
+  color: #c62828;
+  border: 1px solid #f5c6c2;
+  padding: 7px 14px;
+}
+.admin-scope .btn-danger:hover:not(:disabled) {
+  background: #fde8e6;
+}
+
+.admin-scope .btn-primary:disabled,
+.admin-scope .btn-secondary:disabled,
+.admin-scope .btn-ghost:disabled,
+.admin-scope .btn-danger:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.admin-scope .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--a-sub);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.admin-scope .icon-btn:hover:not(:disabled) {
+  background: var(--a-hover);
+  color: var(--a-ink);
+}
+
+.admin-scope .input {
+  width: 100%;
+  border: 1px solid var(--a-border-strong);
+  background: var(--a-panel);
+  color: var(--a-ink);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  outline: none;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.admin-scope .input::placeholder {
+  color: var(--a-faint);
+}
+.admin-scope .input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(181, 147, 255, 0.18);
+}
+.admin-scope select.input {
+  color-scheme: light;
+}
+html[data-theme='dark'] .admin-scope select.input {
+  color-scheme: dark;
+}
+
+.admin-scope .label {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--a-sub);
+  margin-bottom: 6px;
+}
+
+/* Explicit theme remaps for utility classes emitted by Tailwind (specificity 0,2,0 beats utilities). */
+.admin-scope.admin-scope .bg-white {
+  background-color: var(--a-panel);
+}
+.admin-scope.admin-scope .toggle-knob,
+.admin-scope.admin-scope .toggle-knob.bg-white {
+  background-color: #ffffff;
+}
+.admin-scope.admin-scope .bg-\[\#fbfbfc\],
+.admin-scope.admin-scope .bg-\[\#f8f8fa\],
+.admin-scope.admin-scope .bg-\[\#f5f4f8\] {
+  background-color: var(--a-canvas);
+}
+.admin-scope.admin-scope .bg-\[\#f6f5f9\],
+.admin-scope.admin-scope .bg-\[\#faf9fc\] {
+  background-color: var(--a-subtle);
+}
+.admin-scope.admin-scope .bg-\[\#f4f3f7\],
+.admin-scope.admin-scope .bg-\[\#f2f1f6\],
+.admin-scope.admin-scope .bg-\[\#efedf5\],
+.admin-scope.admin-scope .bg-\[\#f6f3ff\] {
+  background-color: var(--a-muted);
+}
+.admin-scope.admin-scope .hover\:bg-\[\#f2f1f6\]:hover,
+.admin-scope.admin-scope .hover\:bg-\[\#f6f3ff\]:hover {
+  background-color: var(--a-hover);
+}
+.admin-scope.admin-scope .bg-\[\#f2ecff\] {
+  background-color: var(--a-selected);
+}
+.admin-scope.admin-scope .border-\[\#d8c8ff\] {
+  border-color: var(--a-selected-border);
+}
+.admin-scope.admin-scope .bg-\[\#f1ebff\] {
+  background-color: var(--a-brand-soft);
+}
+.admin-scope.admin-scope .hover\:bg-\[\#f3f0fa\]:hover {
+  background-color: var(--a-hover);
+}
+
+.admin-scope.admin-scope .text-\[\#181622\],
+.admin-scope.admin-scope .text-\[\#24212f\] {
+  color: var(--a-ink);
+}
+.admin-scope.admin-scope .text-\[\#4e495c\],
+.admin-scope.admin-scope .text-\[\#575266\],
+.admin-scope.admin-scope .text-\[\#6f6a7d\],
+.admin-scope.admin-scope .text-\[\#6b657d\] {
+  color: var(--a-sub);
+}
+.admin-scope.admin-scope .text-\[\#8a8498\],
+.admin-scope.admin-scope .text-\[\#9690a4\],
+.admin-scope.admin-scope .text-\[\#9a95a6\],
+.admin-scope.admin-scope .text-\[\#7c768c\] {
+  color: var(--a-soft);
+}
+.admin-scope.admin-scope .text-\[\#a19bb0\],
+.admin-scope.admin-scope .text-\[\#b0abbd\] {
+  color: var(--a-faint);
+}
+.admin-scope.admin-scope .placeholder\:text-\[\#d6d2e0\]::placeholder {
+  color: var(--a-faint);
+}
+.admin-scope.admin-scope .title-input {
+  color: var(--a-ink);
+}
+.admin-scope.admin-scope .title-input::placeholder {
+  color: var(--a-faint);
+  opacity: 0.65;
+}
+
+.admin-scope.admin-scope .border-\[\#eceaf2\],
+.admin-scope.admin-scope .border-\[\#eceaf1\],
+.admin-scope.admin-scope .border-\[\#f0eef5\],
+.admin-scope.admin-scope .border-\[\#f4f2f8\],
+.admin-scope.admin-scope .border-\[\#e8e6f0\],
+.admin-scope.admin-scope .border-\[\#e8e7ed\],
+.admin-scope.admin-scope .border-\[\#e6e3ee\],
+.admin-scope.admin-scope .border-\[\#dfdce6\],
+.admin-scope.admin-scope .border-\[\#dedbe6\],
+.admin-scope.admin-scope .border-\[\#e4e1ec\],
+.admin-scope.admin-scope .border-\[\#f2f0f6\],
+.admin-scope.admin-scope .divide-\[\#f3f1f7\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--a-border);
+}
+.admin-scope.admin-scope .bg-\[\#e4e1ec\] {
+  background-color: var(--a-border-strong);
+}
+
+/* Preview typography mirrors public .prose tokens inside the editor scope. */
+.admin-scope.admin-scope .prose-body {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--a-ink);
+  word-break: break-word;
+}
+.admin-scope.admin-scope .prose-body h1,
+.admin-scope.admin-scope .prose-body h2,
+.admin-scope.admin-scope .prose-body h3 {
+  color: var(--a-ink);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  margin: 1.5em 0 0.6em;
+}
+.admin-scope.admin-scope .prose-body h1 {
+  font-size: 26px;
+}
+.admin-scope.admin-scope .prose-body h2 {
+  font-size: 22px;
+}
+.admin-scope.admin-scope .prose-body h3 {
+  font-size: 18px;
+}
+.admin-scope.admin-scope .prose-body p {
+  margin: 0 0 1.1em;
+}
+.admin-scope.admin-scope .prose-body ul,
+.admin-scope.admin-scope .prose-body ol {
+  padding-left: 1.4em;
+  margin: 0 0 1.1em;
+}
+.admin-scope.admin-scope .prose-body pre {
+  background: var(--a-code-bg);
+  color: var(--a-code-fg);
+  padding: 16px;
+  border-radius: 12px;
+  overflow-x: auto;
+  font-size: 13px;
+}
+.admin-scope.admin-scope .prose-body pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.admin-scope.admin-scope .prose-body code {
+  font-family: Consolas, 'SFMono-Regular', monospace;
+}
+.admin-scope.admin-scope .prose-body p code,
+.admin-scope.admin-scope .prose-body li code {
+  background: var(--a-brand-soft);
+  color: var(--a-brand-ink);
+  padding: 2px 5px;
+  border-radius: 5px;
+  font-size: 0.9em;
+}
+.admin-scope.admin-scope .prose-body blockquote {
+  border-left: 3px solid var(--accent);
+  margin: 1em 0;
+  padding: 8px 14px;
+  background: var(--a-canvas);
+  border-radius: 0 8px 8px 0;
+  color: var(--a-sub);
+}
+.admin-scope.admin-scope .prose-body img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+.admin-scope.admin-scope .prose-body a {
+  color: var(--a-brand-ink);
+  text-decoration: underline;
+}
+.admin-scope.admin-scope .prose-body table {
+  border-collapse: collapse;
+  margin: 1em 0;
+}
+.admin-scope.admin-scope .prose-body th,
+.admin-scope.admin-scope .prose-body td {
+  border: 1px solid var(--a-border);
+  padding: 6px 10px;
+}
+
+.admin-scope.admin-scope .drawer-enter-active,
+.admin-scope.admin-scope .drawer-leave-active {
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+.admin-scope.admin-scope .drawer-enter-from,
+.admin-scope.admin-scope .drawer-leave-to {
+  transform: translateX(20px);
+  opacity: 0;
+}
+
+.admin-scope .admin-card-surface {
+  background: var(--a-panel);
+  border-color: var(--a-border);
+  color: var(--a-ink);
+}
+
+.admin-scope dialog.admin-dialog {
+  max-width: min(92vw, var(--dialog-width, 520px));
+  max-height: 88vh;
+  margin: auto;
+  background: var(--a-panel);
+  color: var(--a-ink);
+  border-color: var(--a-border);
+  border-radius: 18px;
+  padding: 0;
+  box-shadow: 0 24px 64px rgba(20, 14, 40, 0.18);
+}
+.admin-scope dialog.admin-dialog::backdrop {
+  background: rgba(20, 16, 34, 0.36);
+  backdrop-filter: blur(2px);
+}

@@ -160,7 +160,8 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       const src = (attribs.src || '').trim();
       // transformTags output bypasses allowedSchemes, so enforce src whitelist explicitly here.
       const safeSrc =
-        /^https?:\/\//i.test(src) || ((src.startsWith('/') || /^\.\.?\//.test(src)) && !src.startsWith('//'));
+        /^https?:\/\//i.test(src) ||
+        ((src.startsWith('/') || /^\.\.?\//.test(src)) && !src.startsWith('//'));
       if (!safeSrc) {
         return { tagName: 'span', attribs: {} };
       }
@@ -192,7 +193,9 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
     },
   },
   exclusiveFilter: (frame) => {
-    return frame.tag === 'span' && Object.keys(frame.attribs).length === 0 && frame.text.trim() === '';
+    return (
+      frame.tag === 'span' && Object.keys(frame.attribs).length === 0 && frame.text.trim() === ''
+    );
   },
 };
 
@@ -204,7 +207,10 @@ function buildMarkdownIt(highlighter: Highlighter | null): MarkdownIt {
     highlight: (code: string, rawLang: string) => {
       const safeRaw = (rawLang || '').trim().split(/\s+/)[0]?.toLowerCase() || 'plaintext';
       const lang =
-        safeRaw && /^[a-z0-9+#-]+$/.test(safeRaw) && highlighter && highlighter.getLoadedLanguages().includes(safeRaw as never)
+        safeRaw &&
+        /^[a-z0-9+#-]+$/.test(safeRaw) &&
+        highlighter &&
+        highlighter.getLoadedLanguages().includes(safeRaw as never)
           ? safeRaw
           : 'plaintext';
       if (highlighter) {
@@ -248,7 +254,10 @@ function buildMarkdownIt(highlighter: Highlighter | null): MarkdownIt {
  * Render Markdown synchronously. If highlighter is omitted, Shiki plain-escape code blocks are used.
  * Always applies strict HTML sanitization afterwards.
  */
-export function renderMarkdownSync(markdown: string, highlighter: Highlighter | null = null): MarkdownRenderResult {
+export function renderMarkdownSync(
+  markdown: string,
+  highlighter: Highlighter | null = null,
+): MarkdownRenderResult {
   const source = typeof markdown === 'string' ? markdown : '';
   const md = buildMarkdownIt(highlighter);
   const tokens = md.parse(source, {});
@@ -276,7 +285,9 @@ export function renderMarkdownSync(markdown: string, highlighter: Highlighter | 
   const html = sanitizeHtml(rawHtml, SANITIZE_OPTIONS);
 
   // Plain text from rendered HTML for accurate word count (excludes markdown punctuation noise)
-  const textFromHtml = decodeEntities(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const textFromHtml = decodeEntities(html.replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
   const cjkMatches = textFromHtml.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) ?? [];
   const withoutCjk = textFromHtml.replace(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g, ' ');
   const latinWords = withoutCjk.match(/[A-Za-z0-9_]+(?:[-'][A-Za-z0-9_]+)*/g) ?? [];

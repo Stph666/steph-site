@@ -42,7 +42,9 @@ describe('packages/markdown', () => {
   });
 
   it('builds a h2/h3 table of contents with unique matching DOM ids', () => {
-    const { html, toc } = renderMarkdownSync('## 重复标题\n\n### 子标题 A\n\n## 重复标题\n\n# 忽略一级标题');
+    const { html, toc } = renderMarkdownSync(
+      '## 重复标题\n\n### 子标题 A\n\n## 重复标题\n\n# 忽略一级标题',
+    );
     expect(toc).toHaveLength(3);
     expect(toc.map((t) => t.id)).toEqual(['重复标题', '子标题-a', '重复标题-1']);
     for (const item of toc) {

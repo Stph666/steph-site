@@ -1,118 +1,154 @@
-# Steph · 全栈个人网站（steph-site）
+# Steph 的个人全栈站点
 
-个人博客、项目作品与生活短记的全栈站点：面向读者的 **SSR 公共门户**、面向站主的 **三栏写作后台**，以及统一的 **Spring Boot 内容 API**。
+一个自用、前后端分离但**同源单入口**的个人站点：访客浏览公共门户，作者在同一域名下验证身份后即可直接写作和管理，无需单独的后台站点或额外端口。
 
-- 仓库地址：https://github.com/Stph666/steph-site
-- 旧版静态站（Astro 6 + Sveltia CMS）已完整保留在远端 Git tag **`astro-static-v1`**（`git checkout astro-static-v1` 可回看）。
+- 在线代码仓库：`https://github.com/Stph666/steph-site.git`
+- 旧版纯静态站历史快照保留在远端 Git tag **`astro-static-v1`**（`git checkout astro-static-v1` 可回看）。
+- 更细的模块边界见 `docs/ARCHITECTURE.md`，视觉与动效约束见 `docs/design-spec.md`。
 
-## 技术栈
+---
 
-| 模块 | 位置 | 技术选型 |
-| --- | --- | --- |
-| 公共门户 | `apps/web` | Nuxt 3（SSR）· Vue 3 · TypeScript · Tailwind CSS v4 · GSAP（首页动效） |
-| 管理后台 | `apps/admin` | Vue 3 · Vite · TypeScript · Tailwind CSS · Vue Router · Pinia · Axios · CodeMirror 6（Ghost 风格三栏写作） |
-| 后端服务 | `backend` | Spring Boot 3.3 · JDK 21 · Spring Security · Spring Session JDBC · Spring Data Redis · MyBatis-Plus · Flyway |
-| 共享渲染 | `packages/markdown` | markdown-it + Shiki 语法高亮（SSR 异步、后台预览同步回退）+ sanitize-html 严格白名单 |
-| 数据与缓存 | — | MySQL 9（唯一内容源）· Redis（公开内容缓存 + 登录失败限流） |
+## 1. 技术栈与目录结构
 
-## 目录结构
+| 层 | 目录 | 技术栈 |
+|---|---|---|
+| 公共门户 + 写作台（同一 Nuxt 应用） | `apps/web` | Nuxt 3（Vue 3、TypeScript、SSR）；公共页使用手写语义 CSS 变量（`assets/css/main.css`），工作台使用 Tailwind CSS v4 并严格限定在 `.admin-scope` 内 |
+| 工作台功能模块（作为同站路由组件使用） | `apps/web/admin` | CodeMirror 6、`@steph/markdown`（客户端同步预览）、Axios、diff、`useState` 响应式状态 |
+| 后端 API | `backend` | Java 21、Spring Boot 3.3.5、Spring Security（Session + CSRF）、MyBatis-Plus、Flyway、HikariCP |
+| 共享 Markdown 渲染 | `packages/markdown` | MarkdownIt + Shiki（服务端异步高亮入口）+ sanitize-html 白名单清洗 + 客户端同步预览入口 |
+| 数据库与缓存 | MySQL / Redis | MySQL 持久化内容与快照；Redis 缓存公开站点配置/列表（写后失效）与登录限流 |
 
-```text
-apps/
-  web/          Nuxt 3 公共门户（/、/blog、/projects、/fragments、/about、/preview、/rss.xml、/sitemap.xml）
-  admin/        Vue 3 后台 SPA（构建 base 与本地路由均为 /admin/）
-backend/        Spring Boot API、Flyway 迁移、Dockerfile
-deploy/         Nginx 网关配置与后台静态构建镜像 Dockerfile
-packages/
-  markdown/     前后台共用的 Markdown 渲染与安全白名单
-scripts/        一键本地编排、构建包装、内容迁移、E2E 与动效验收脚本
-licenses/       Inter / Inter Tight 的 SIL OFL 1.1 许可证全文
-docs/           架构说明与设计规格
-```
+公共页面路由：
 
-## 本地开发（推荐方式）
+- `/` 首页（句号演员动效 + 最新内容 + 精选项目）
+- `/blog`、`/blog/[slug]` 技术博客列表与详情
+- `/projects`、`/projects/[slug]` 项目作品列表与详情
+- `/fragments`、`/fragments/[slug]` 个人随笔
+- `/about` 关于页
+- `/preview?token=...` 草稿/私密内容的签名预览（`noindex` + `no-store`）
 
-### 前置环境
+写作台与管理路由（均在同一个 Nuxt 应用内）：
 
-- **Node.js 22+** 与 npm
-- **JDK 21**（脚本自动定位 JAVA_HOME / PATH；非标准安装路径可在 `.env` 中配置 `JAVA21_HOME`）
-- **Maven 3.9+**（脚本支持 `mvn` 在 PATH 或常见安装目录自动查找）
-- **MySQL 8.4+/9.x** 本地服务已启动，并预先建好空库（默认库名 `steph_site`，字符集 `utf8mb4`）：
-  `CREATE DATABASE steph_site DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
-- **Redis**：本机若已安装 `redis-server.exe`，`npm run dev` 会用**独立目录、独立端口密码**拉起一个隔离的开发实例，不改写你的 Redis 原配置和 `dump.rdb`（可通过 `.env` 的 `REDIS_SERVER_PATH` 指定可执行文件路径）。
+- `/admin` 三栏写作工作台（支持 `?entry=<id>` 深链、`?type=`、`?status=`、`?visibility=`、`?tag=` 筛选）
+- `/admin/tags` 标签管理
+- `/admin/media` 媒体库（上传、去重、缩略图、复制 URL / Markdown）
+- `/admin/trash` 回收站（恢复、彻底删除）
+- `/admin/settings` 站点设置
+- `/admin/account` 修改密码（修改后注销当前会话）
+- `/login` 独立极简登录页
 
-### 配置 `.env`
+---
 
-复制 `.env.example` 为仓库根目录的 `.env`（`.env` 已被 `.gitignore` 忽略，**绝不提交**），至少填写：
+## 2. 统一后的使用体验
 
-- `MYSQL_PASSWORD`：本地 MySQL root（或对应账号）密码；
-- `REDIS_PASSWORD`：本地开发 Redis 密码（随机强密码）；
-- `ADMIN_INITIAL_PASSWORD`：首次启动时创建的初始管理员密码（仅在 `users` 表为空时生效）；
-- `APP_PREVIEW_SECRET`：签名预览链接用的 HMAC 密钥（建议 32 位以上随机字符串）。
+1. **访客视角**：打开 `/` 看到的公共页面、动效和排版与未合并前完全一致。顶栏导航只有公共栏目；页脚版权行末尾有一个极淡的小圆点，点击可进入 `/login`。
+2. **登录方式**：点击页脚小圆点，或直接访问 `/login`、`/admin`。未登录时 `/admin` 渲染居中的极简登录卡（同字体、同圆角、同底色，保留公共页脚）。
+3. **登录后的变化**：
+   - 顶栏胶囊导航末尾多出一项「写作台」，样式与其他导航项一致；登录态由 Nuxt SSR 透传 Cookie 获取，刷新页面直接渲染「写作台」，不会先闪一下访客导航。
+   - 文章详情标题旁、博客/随笔列表行尾、项目卡片链接区会出现低调的「编辑」链接，点击直达 `/admin?entry=<id>` 打开对应条目编辑器。
+   - 在 `/admin` 下隐藏公共页脚，工作台撑满剩余视口高度；离开工作台访问公共页面时页脚正常显示。
+4. **主题一致**：工作台（含编辑器、设置抽屉、弹窗、登录卡、预览正文）跟随公共站浅色/深色主题切换，主色沿用站点紫 `#b593ff` / `#6d35d6` 与语义背景变量。主题偏好存于 `localStorage` 的 `steph-theme`。
 
-### 一键启动
+---
+
+## 3. 环境要求
+
+- JDK 21（`JAVA21_HOME` 或 `JAVA_HOME` 指向 JDK 21，或将 `java` 放入 `PATH`）
+- Maven 3.9+（在 `PATH` 中，或通过 `MAVEN_HOME` 指定安装目录）
+- Node.js ≥ 22.18（推荐 22.18+）与 npm 10+
+- 本地 MySQL 服务（默认连接 `127.0.0.1:3306`）
+- Redis（若 `PATH` 中没有 `redis-server`，可通过 `REDIS_SERVER_PATH` 指定可执行文件路径；未找到时后端会降级为本地内存缓存/限流）
+
+工具路径只从环境变量、`.env` 或 `PATH` 读取，仓库代码中不包含任何本机绝对路径。
+
+---
+
+## 4. 本地一键启动
+
+1. 复制环境变量模板并填写本地密码：
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   在 `.env` 中填写 `MYSQL_PASSWORD`、`REDIS_PASSWORD`、`ADMIN_INITIAL_PASSWORD`（至少 10 位）和 `APP_PREVIEW_SECRET`（随机长字符串）。本机 `java`、`mvn`、`redis-server` 不在 `PATH` 时，补充 `JAVA21_HOME`、`MAVEN_HOME`、`REDIS_SERVER_PATH`。
+
+2. 安装依赖并启动本地开发环境：
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+   `npm run dev` 会启动隔离配置的本地 Redis（使用独立数据目录、不加载外部 `redis.conf`、不落盘），随后启动 Spring Boot 与 Nuxt 开发服务器：
+
+   - 公共门户：`http://localhost:3000/`
+   - 写作台：`http://localhost:3000/admin`（未登录直接在该页显示登录卡）
+   - 登录页：`http://localhost:3000/login`
+   - 后端 API：`http://127.0.0.1:8080/api/v1/public/site`
+
+3. 浏览器通过 Nuxt 的 `/api/**` 代理同源访问后端，共享 `STEPH_SESSION`（HttpOnly）与 `XSRF-TOKEN` Cookie，不存在跨端口 Cookie 或 CORS 问题。
+
+按 `Ctrl+C` 可一并停止开发进程。日志写入 `.cache/dev-logs/`。
+
+---
+
+## 5. 导入 Markdown 内容
+
+后端首次启动时会自动执行 Flyway 迁移建表，并在 `users` 表为空时创建 `.env` 配置的初始管理员。若要批量导入已有的 Markdown 内容：
+
+1. 先通过 `npm run dev` 确保后端已启动（脚本通过后端 HTTP API 调用，不会直连数据库）。
+2. 准备一个源目录，按内容类型放入子文件夹：`blog/`、`projects/`、`fragments/`（每个子文件夹内为 `.md` 文件，支持 YAML front matter）。
+3. 执行导入命令：
+
+   ```bash
+   npm run migrate -- --src ./legacy-content
+   ```
+
+- 脚本使用 `.env` 中的管理员用户名与密码登录后端，按文件名作为 slug，已存在的 slug 自动跳过（可重复执行）。
+- front matter 中 `visibility: private` 的文章会以 `PUBLISHED` + `PRIVATE` 写入 MySQL（不出现在公开列表和 sitemap，仅签名预览可见），其余默认公开。导入完成后不将源 `.md` 文件提交进 Git。
+
+---
+
+## 6. 常用命令与验收测试
 
 ```bash
-npm install
-npm run dev
+npm run dev              # 启动隔离 Redis + Spring Boot + Nuxt SSR（单前端端口 3000）
+npm run build            # 类型检查共享 Markdown 包并构建 Nuxt 生产产物（.output）
+npm run typecheck        # packages/markdown 与 apps/web 的 TypeScript 检查
+npm run lint             # ESLint（0 warning 要求）
+npm test                 # packages/markdown 单元测试
+npm run test:backend     # 后端 14 项单元与集成测试（连接独立测试库 steph_site_test）
+
+# 以下两个脚本需后端（8080）与 Nuxt（3000）已启动：
+npm run test:e2e         # 同源登录、SSR 写作台、401 过期重登不丢稿、深链与私密预览等端到端验收
+npm run test:motion      # 首屏句号动效像素落点、浅/深主题、对比度、减弱动效、无 JS 与移动端验收
 ```
 
-`npm run dev` 通过 `scripts/dev-up.mjs` 同时拉起 Redis、Spring Boot、Nuxt SSR 与 Admin Vite，并给日志加上 `[api]` / `[web]` / `[admin]` 前缀；按 `Ctrl+C` 会结束整棵进程树。
+---
 
-| 入口 | 地址 | 说明 |
-| --- | --- | --- |
-| 公共门户 | http://localhost:3000 | Nuxt SSR 开发服务器 |
-| 管理后台 | http://localhost:5173/admin/ | Vite dev，`/api` 与 `/uploads` 代理到 8080 |
-| 后端健康检查 | http://localhost:8080/api/v1/public/site | Spring Boot |
+## 7. 关键工程行为
 
-后台默认初始账号为 `admin`（或 `.env` 中的 `ADMIN_INITIAL_USERNAME`），**初始密码请查看你自己本地 `.env` 中的 `ADMIN_INITIAL_PASSWORD`**（不在文档与聊天中记录明文）。首次登录后建议立即在后台右上角「账号安全」修改密码。
+- **会话与 CSRF**：登录/退出/CSRF 由后端 Spring Security 处理。Axios 拦截器在 `CSRF_OR_FORBIDDEN`（403）时自动强制刷新 CSRF token 并重试原请求一次。
+- **会话过期不丢稿**：保存接口返回 `401` 时不跳转页面、不卸载 `EditorPane`、不清空编辑器内容，而是在工作台上方弹出极简「重新登录」卡片；重新登录成功后自动继续保存未落库的修改。只有主动「退出登录」才清空会话并返回公共首页。
+- **自动保存与冲突保护**：停止输入约 1.6 秒自动保存；`Ctrl/Cmd + S` 手动保存并写入版本快照（每篇最多保留最近 10 条版本快照，可在抽屉中对比 diff 并回滚）。并发修改由 `lockVersion` 乐观锁拦截（409），弹出本地/服务端 diff 供选择覆盖或载入服务端版本。路由离开和关闭标签页有未保存确认保护。
+- **公开数据隔离**：公开列表、详情、sitemap、RSS 只返回 `PUBLISHED` 且 `PUBLIC` 的内容。`DRAFT` 或 `PRIVATE` 内容仅能通过有时效的 HMAC 签名预览链接查看，预览页返回 `X-Robots-Tag: noindex, nofollow` 和 `Cache-Control: no-store`。
+- **登录态页面防串缓存**：SSR 检测到 `STEPH_SESSION` Cookie 时自动下发 `Cache-Control: private, no-store`，防止浏览器或代理缓存把带管理按钮的 HTML 发给其他访客。`/admin`、`/login` 同时配置 `X-Robots-Tag: noindex, nofollow`。
 
-### 从旧 Markdown 导入文章（可选）
+---
 
-仓库中的历史 Markdown 已迁移至 MySQL。若以后需要把外部 frontmatter Markdown 批量导入：
+## 8. Docker Compose 部署
 
-```bash
-npm run migrate -- --src D:\path\to\legacy-content
-```
+1. 复制并编辑 `.env.docker.example` 为 `.env`（所有密码与密钥均使用随机强值）。
+2. 构建并启动：
 
-`--src` 指向包含 `blog/`、`projects/`、`fragments/` 子目录（`.md` 文件带 YAML frontmatter）的父目录；不传时默认读取旧版 `src/content`。脚本按文件名生成 slug 并跳过数据库中已存在的 slug（幂等），目录不存在时会提示并跳过。**迁移完成后内容只存于 MySQL，后台编辑不再写回 Markdown 源文件。**
+   ```bash
+   docker compose build
+   docker compose up -d
+   ```
 
-## Docker Compose 一体化运行
+Compose 包含 `mysql`、`redis`、`api`、`web`（Nuxt SSR）和 `gateway`（纯 Nginx 反向代理）五个服务：
 
-> 网关容器同时托管公共站反向代理、`/admin/` 后台静态产物与 `/api` 反向代理，浏览器只面对同一个源，不存在跨域问题。
-
-```bash
-cp .env.docker.example .env   # 按实际填写强密码（Windows PowerShell 用 Copy-Item）
-docker compose --env-file .env up --build -d
-```
-
-- 公共站：`http://localhost:8088`（可通过 `DOCKER_GATEWAY_PORT` 修改）
-- 后台：`http://localhost:8088/admin/`
-- 上传文件持久化在 `uploads-data` 卷，数据库与缓存分别在 `mysql-data`、`redis-data` 卷；MySQL/Redis 不暴露宿主端口。
-- 对外 HTTPS 部署时把 `COOKIE_SECURE=true` 并在网关/外层反代开启 TLS。
-
-## 测试、检查与构建
-
-```bash
-npm test            # packages/markdown 单元测试（渲染、白名单、同步/异步一致）
-npm run typecheck   # markdown tsc + admin vue-tsc + web nuxi typecheck
-npm run lint        # ESLint（JS/TS/Vue）
-npm run test:backend # Spring Boot 测试（单测 + 独立测试库 steph_site_test 集成测试）
-npm run build       # 依次构建共享包、后台静态产物、公共站 SSR 产物
-
-# 以下验收脚本需要三端已在本地运行（npm run dev），会自动创建并在结束后清理测试数据：
-npm run test:e2e    # 全链路 API + 真实浏览器后台写作/自动保存/发布/回收站验收
-npm run test:motion # 首页句号演员动效采样、主题切换、reduced-motion、无 JS SSR 与移动端溢出验收
-```
-
-## 设计要点
-
-- **小而美的门户**：首页为左右双栏（左侧粘性大标题与句号动效、右侧精选内容流），无 Motion Lab / Motion Studio / 重播按钮。句号紫色方块演员在 2.22s 内完成落点—挤压—回弹—静止闭环，随后紫色方块与真实文本句号在同一位置互换（几何对齐由自动测试逐帧验证 ≤2px 偏差）。
-- **统一浅/深主题**：默认浅色，右上角可手动切换并写入 `localStorage`（`steph-theme`），紫色强调色两主题统一 `#b593ff`；尊重 `prefers-reduced-motion` 直接呈现终态；禁用 JS 时 SSR HTML 内容完整可读。
-- **Ghost 风后台**：左栏状态与类型筛选、中栏内容列表、右栏 CodeMirror 6 Markdown 编辑 + 220ms 防抖实时预览，右侧抽屉管理 slug/标签/封面/SEO 设置，支持自动保存、手动保存、版本乐观锁冲突提示、历史快照回滚、定时发布、回收站与恢复、标签管理与图床上传。
-- **私密内容安全**：`visibility=PRIVATE` 的条目不会出现在任何公开列表、详情、标签计数、sitemap、RSS 或公开统计中；`DRAFT`/`SCHEDULED`/`ARCHIVED` 非 `PUBLISHED` 状态同样对外不可见；预览通过带过期时间的 HMAC token 访问并设置 `Cache-Control: no-store`、`X-Robots-Tag: noindex, nofollow`。
-- **登录与 CSRF 防护**：Session 存于 JDBC（多实例可共享），Cookie `HttpOnly` + `SameSite=Lax`；非安全方法要求 CSRF Token；登录失败在 Redis 计数限流；密码使用 BCrypt 存储。公开读接口通过 Redis 缓存加速，后台写操作自动失效相关缓存。
-
-## 字体与许可
-
-源码以 [MIT License](./LICENSE) 开源。Inter 与 Inter Tight 字体遵循 SIL Open Font License 1.1，完整文本见 [`licenses/`](./licenses/) 与 [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md)。
+- 公网流量进入 `gateway`（默认映射宿主机 `8088` 端口，`DOCKER_GATEWAY_PORT` 可改）。
+- Nginx 将 `/api/` 代理到 Spring Boot，将 `/uploads/` 直接指向共享媒体卷，其余所有路径（包括 `/`、`/admin`、`/login`、`/preview`）统一代理给 Nuxt `web` 服务。
+- 生产环境请配置反向代理 HTTPS，并将 `COOKIE_SECURE=true`、`ALLOWED_ORIGINS` 与 `PUBLIC_WEB_URL` 设置为正式域名。

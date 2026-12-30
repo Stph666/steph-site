@@ -6,25 +6,94 @@
       </NuxtLink>
 
       <nav class="desktop-nav" aria-label="主导航">
-        <NuxtLink v-for="item in navItems" :key="item.to" :to="item.to" class="nav-link weight-hover" :class="{ on: isActive(item) }">
+        <NuxtLink
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          class="nav-link weight-hover"
+          :class="{ on: isActive(item) }"
+        >
           {{ item.label }}
         </NuxtLink>
       </nav>
 
       <div class="header-actions">
-        <button type="button" class="icon-btn" :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'" :title="isDark ? '切换浅色' : '切换深色'" @click="toggleTheme">
-          <svg v-if="isDark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-          <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></svg>
+        <button
+          type="button"
+          class="icon-btn"
+          :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'"
+          :title="isDark ? '切换浅色' : '切换深色'"
+          @click="toggleTheme"
+        >
+          <svg
+            v-if="isDark"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+            />
+          </svg>
+          <svg
+            v-else
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+          </svg>
         </button>
-        <a v-if="settings.githubUrl" :href="settings.githubUrl" target="_blank" rel="noopener noreferrer" class="gh-pill">GitHub ↗</a>
-        <button type="button" class="menu-toggle" aria-label="打开导航菜单" :aria-expanded="menuOpen" aria-controls="mobile-nav" @click="menuOpen = !menuOpen">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path v-if="!menuOpen" d="M4 7h16M4 12h16M4 17h16" /><path v-else d="M6 6l12 12M18 6L6 18" /></svg>
+        <a
+          v-if="settings.githubUrl"
+          :href="settings.githubUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="gh-pill"
+          >GitHub ↗</a
+        >
+        <button
+          type="button"
+          class="menu-toggle"
+          aria-label="打开导航菜单"
+          :aria-expanded="menuOpen"
+          aria-controls="mobile-nav"
+          @click="menuOpen = !menuOpen"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path v-if="!menuOpen" d="M4 7h16M4 12h16M4 17h16" />
+            <path v-else d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       </div>
     </div>
 
     <nav v-if="menuOpen" id="mobile-nav" class="mobile-nav" aria-label="移动端导航">
-      <NuxtLink v-for="item in navItems" :key="item.to" :to="item.to" class="mobile-link" :class="{ on: isActive(item) }" @click="menuOpen = false">
+      <NuxtLink
+        v-for="item in navItems"
+        :key="item.to"
+        :to="item.to"
+        class="mobile-link"
+        :class="{ on: isActive(item) }"
+        @click="menuOpen = false"
+      >
         {{ item.label }}
       </NuxtLink>
     </nav>
@@ -34,16 +103,21 @@
 <script setup lang="ts">
 const route = useRoute();
 const { settings } = useSiteSettings();
+const session = useSession();
 const menuOpen = ref(false);
 const isDark = ref(false);
 
-const navItems = [
-  { to: '/', label: '首页', exact: true },
-  { to: '/blog', label: '技术博客' },
-  { to: '/projects', label: '项目作品' },
-  { to: '/fragments', label: '个人随笔' },
-  { to: '/about', label: '关于' },
-];
+const navItems = computed(() => {
+  const items = [
+    { to: '/', label: '首页', exact: true },
+    { to: '/blog', label: '技术博客' },
+    { to: '/projects', label: '项目作品' },
+    { to: '/fragments', label: '个人随笔' },
+    { to: '/about', label: '关于' },
+  ];
+  if (session.user.value) items.push({ to: '/admin', label: '写作台' });
+  return items;
+});
 
 function isActive(item: { to: string; exact?: boolean }) {
   if (item.exact) return route.path === item.to;
@@ -170,7 +244,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.16s ease;
+  transition:
+    background-color 0.16s ease,
+    transform 0.16s ease;
 }
 .icon-btn:hover,
 .menu-toggle:hover {
