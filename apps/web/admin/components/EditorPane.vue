@@ -175,9 +175,9 @@
         <Transition name="drawer">
           <SettingsDrawer
             v-if="settingsOpen"
-            :form="form"
             v-model:tags="tags"
             v-model:primary-tag="primaryTag"
+            :form="form"
             class="settings-drawer-absolute absolute right-0 top-0 bottom-0 z-20 max-w-[92%]"
             :revisions="revisions"
             :revisions-loading="revisionsLoading"
