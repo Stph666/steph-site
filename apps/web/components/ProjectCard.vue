@@ -1,8 +1,18 @@
 <template>
   <article class="project-card">
-    <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`" class="cover-link" :aria-label="project.title">
+    <NuxtLink
+      :to="`/projects/${encodeURIComponent(project.slug)}`"
+      class="cover-link"
+      :aria-label="project.title"
+    >
       <div class="cover">
-        <img v-if="project.coverUrl" :src="project.coverUrl" :alt="project.title" loading="lazy" class="cover-img" />
+        <img
+          v-if="project.coverUrl"
+          :src="project.coverUrl"
+          :alt="project.title"
+          loading="lazy"
+          class="cover-img"
+        />
         <div v-else class="cover-fallback">
           <span class="cover-kicker">{{ primaryLabel }}</span>
           <span class="cover-monogram">{{ monogram }}</span>
@@ -12,17 +22,37 @@
 
     <div class="p-meta">{{ metaLine }}</div>
     <h3 class="p-title">
-      <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`" class="weight-hover">{{ project.title }}</NuxtLink>
+      <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`" class="weight-hover">{{
+        project.title
+      }}</NuxtLink>
     </h3>
     <p v-if="project.summary" class="p-desc">{{ project.summary }}</p>
 
     <div class="p-foot">
       <div class="tags">
-        <NuxtLink v-for="t in project.tags.slice(0, 3)" :key="t.id" :to="`/blog?tag=${encodeURIComponent(t.slug)}`" class="tag">#{{ t.name }}</NuxtLink>
+        <NuxtLink
+          v-for="t in project.tags.slice(0, 3)"
+          :key="t.id"
+          :to="`/blog?tag=${encodeURIComponent(t.slug)}`"
+          class="tag"
+          >#{{ t.name }}</NuxtLink
+        >
       </div>
       <div class="p-links">
-        <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`" class="detail-link">详情</NuxtLink>
-        <a v-if="project.repoUrl" :href="project.repoUrl" target="_blank" rel="noopener noreferrer" class="repo-link">源码 ↗</a>
+        <NuxtLink v-if="session.user.value" :to="`/admin?entry=${project.id}`" class="edit-link"
+          >编辑</NuxtLink
+        >
+        <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`" class="detail-link"
+          >详情</NuxtLink
+        >
+        <a
+          v-if="project.repoUrl"
+          :href="project.repoUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="repo-link"
+          >源码 ↗</a
+        >
       </div>
     </div>
   </article>
@@ -32,6 +62,7 @@
 import type { EntrySummary } from '~/composables/useSiteData';
 
 const props = defineProps<{ project: EntrySummary }>();
+const session = useSession();
 
 const primaryLabel = computed(() => {
   const primary = props.project.tags.find((t) => t.primary) || props.project.tags[0];
@@ -39,7 +70,10 @@ const primaryLabel = computed(() => {
 });
 const monogram = computed(() => props.project.title.trim().slice(0, 1).toUpperCase());
 const metaLine = computed(() => {
-  const parts = [primaryLabel.value !== 'PROJECT' ? primaryLabel.value.replace('# ', '') : '项目作品', formatDate(props.project.updatedAt || props.project.publishedAt).slice(0, 4)];
+  const parts = [
+    primaryLabel.value !== 'PROJECT' ? primaryLabel.value.replace('# ', '') : '项目作品',
+    formatDate(props.project.updatedAt || props.project.publishedAt).slice(0, 4),
+  ];
   return parts.filter(Boolean).join(' · ');
 });
 </script>
@@ -52,7 +86,10 @@ const metaLine = computed(() => {
   padding: 18px;
   display: flex;
   flex-direction: column;
-  transition: border-color 0.22s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
 }
 .project-card:hover {
   border-color: var(--border-strong);

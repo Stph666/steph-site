@@ -71,7 +71,7 @@ app:
   preview-ttl-hours: ${APP_PREVIEW_TTL_HOURS:24}
   admin-initial-username: ${ADMIN_INITIAL_USERNAME:admin}
   admin-initial-password: ${ADMIN_INITIAL_PASSWORD:}
-  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
 
 logging:
   level:

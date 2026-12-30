@@ -1,4 +1,11 @@
+import tailwindcss from '@tailwindcss/vite';
+import { adminCssScopePlugin } from './build/admin-css-scope.mjs';
+
 const apiInternal = process.env.NUXT_API_INTERNAL || 'http://127.0.0.1:8080';
+const adminHeaders = {
+  'Cache-Control': 'private, no-store',
+  'X-Robots-Tag': 'noindex, nofollow',
+};
 
 export default defineNuxtConfig({
   ssr: true,
@@ -8,24 +15,42 @@ export default defineNuxtConfig({
     tsConfig: {
       compilerOptions: {
         paths: {
-          'nitropack': ['../../../node_modules/nitropack/dist/core/index.d.ts'],
+          nitropack: ['../../../node_modules/nitropack/dist/core/index.d.ts'],
           'nitropack/types': ['../../../node_modules/nitropack/types.d.ts'],
           'nitropack/runtime': ['../../../node_modules/nitropack/runtime.d.ts'],
         } as Record<string, string[]>,
       },
     },
   },
-  css: [
-    '@fontsource-variable/inter',
-    '@fontsource-variable/inter-tight',
-    '~/assets/css/main.css',
-  ],
+  imports: {
+    dirs: ['admin/stores'],
+  },
+  css: ['@fontsource-variable/inter', '@fontsource-variable/inter-tight', '~/assets/css/main.css'],
   build: {
     transpile: ['@steph/markdown'],
   },
   vite: {
+    plugins: [tailwindcss()],
+    css: {
+      postcss: {
+        plugins: [adminCssScopePlugin()],
+      },
+    },
     optimizeDeps: {
-      include: ['markdown-it', 'sanitize-html', 'shiki', 'gsap'],
+      include: [
+        'markdown-it',
+        'sanitize-html',
+        'shiki',
+        'gsap',
+        'axios',
+        'diff',
+        'codemirror',
+        '@codemirror/view',
+        '@codemirror/state',
+        '@codemirror/lang-markdown',
+        '@codemirror/language',
+        '@lezer/highlight',
+      ],
     },
   },
   nitro: {
@@ -49,6 +74,15 @@ export default defineNuxtConfig({
     },
     '/preview': {
       headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },
+    },
+    '/admin': {
+      headers: adminHeaders,
+    },
+    '/admin/**': {
+      headers: adminHeaders,
+    },
+    '/login': {
+      headers: adminHeaders,
     },
   },
   app: {

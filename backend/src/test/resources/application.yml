@@ -15,7 +15,7 @@ app:
   preview-secret: integration-test-preview-secret-key-123456
   admin-initial-username: itadmin
   admin-initial-password: IntegrationTestPass123!
-  allowed-origins: http://localhost:3000,http://localhost:5173
+  allowed-origins: http://localhost:3000,http://127.0.0.1:3000
 
 logging:
   level:

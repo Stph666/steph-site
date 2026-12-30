@@ -15,7 +15,10 @@ export function loadDotEnv(filePath = path.join(ROOT_DIR, '.env')) {
     if (eq <= 0) continue;
     const key = trimmed.slice(0, eq).trim();
     let value = trimmed.slice(eq + 1).trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
       value = value.slice(1, -1);
     }
     env[key] = value;
@@ -55,9 +58,11 @@ export function commandName(cmd) {
 }
 
 export function resolveMavenCommand(env = getBaseEnv()) {
-  const home = env.MAVEN_HOME || env.M2_HOME || 'D:\\DevTools\\BuildTools\\maven-3.9.11';
-  const bin = path.join(home, 'bin', process.platform === 'win32' ? 'mvn.cmd' : 'mvn');
-  if (fs.existsSync(bin)) return bin;
+  const home = env.MAVEN_HOME || env.M2_HOME || '';
+  if (home) {
+    const bin = path.join(home, 'bin', process.platform === 'win32' ? 'mvn.cmd' : 'mvn');
+    if (fs.existsSync(bin)) return bin;
+  }
   return 'mvn';
 }
 
@@ -73,7 +78,12 @@ export function runCommand(cmd, args, options = {}) {
     child.on('error', reject);
     child.on('exit', (code, signal) => {
       if (code === 0) resolve(0);
-      else reject(Object.assign(new Error(`${cmd} exited with code ${code} (${signal || ''})`), { code: typeof code === 'number' ? code : 1 }));
+      else
+        reject(
+          Object.assign(new Error(`${cmd} exited with code ${code} (${signal || ''})`), {
+            code: typeof code === 'number' ? code : 1,
+          }),
+        );
     });
   });
 }
@@ -89,14 +99,16 @@ export function runSync(cmd, args, options = {}) {
 
 export function jdkEnv(overrides = {}) {
   const base = getBaseEnv(overrides);
-  const javaHome = base.JAVA21_HOME || 'D:\\DevTools\\Languages\\JDK\\JDK-21.0.7.0';
+  const javaHome = base.JAVA21_HOME || base.JAVA_HOME || '';
   const pathSep = process.platform === 'win32' ? ';' : ':';
-  return {
-    ...base,
-    JAVA_HOME: javaHome,
-    PATH: `${path.join(javaHome, 'bin')}${pathSep}${base.PATH || ''}`,
-    MAVEN_OPTS: `${base.MAVEN_OPTS || ''} -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8`.trim(),
-  };
+  const env = { ...base };
+  if (javaHome && fs.existsSync(path.join(javaHome, 'bin'))) {
+    env.JAVA_HOME = javaHome;
+    env.PATH = `${path.join(javaHome, 'bin')}${pathSep}${base.PATH || ''}`;
+  }
+  env.MAVEN_OPTS =
+    `${base.MAVEN_OPTS || ''} -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8`.trim();
+  return env;
 }
 
 /** Kills the child process and its entire descendant tree (Maven -> JVM / npm -> nuxi). */
@@ -113,6 +125,10 @@ export function killTree(child) {
       }
     }
   } catch {
-    try { child.kill('SIGKILL'); } catch { /* already exited */ }
+    try {
+      child.kill('SIGKILL');
+    } catch {
+      /* already exited */
+    }
   }
 }

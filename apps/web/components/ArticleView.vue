@@ -1,24 +1,62 @@
 <template>
   <article v-if="currentEntry" class="article-shell">
     <header class="article-head">
-      <NuxtLink :to="backTo" class="back-link">← 返回{{ backLabel }}</NuxtLink>
-      <h1>{{ currentEntry.title }}</h1>
+      <NuxtLink :to="backTo" class="back-link">← {{ backLabel }}</NuxtLink>
+      <div class="article-title-line">
+        <h1>{{ currentEntry.title }}</h1>
+        <NuxtLink
+          v-if="session.user.value"
+          :to="`/admin?entry=${currentEntry.id}`"
+          class="article-edit-link"
+          >编辑</NuxtLink
+        >
+      </div>
       <div class="meta-row">
         <span>{{ formatDate(currentEntry.publishedAt || currentEntry.createdAt) }}</span>
-        <span v-if="currentEntry.type === 'PROJECT' && currentEntry.updatedAt">· 最近更新 {{ formatDate(currentEntry.updatedAt) }}</span>
+        <span v-if="currentEntry.type === 'PROJECT' && currentEntry.updatedAt"
+          >· 最近更新 {{ formatDate(currentEntry.updatedAt) }}</span
+        >
         <span aria-hidden="true">·</span>
         <span>{{ readingMinutes }} 分钟阅读</span>
         <span v-if="kindLabel" class="kind-badge">{{ kindLabel }}</span>
         <span v-if="currentEntry.visibility === 'PRIVATE'" class="kind-badge">私密</span>
       </div>
-      <div v-if="currentEntry.type === 'PROJECT' && (currentEntry.projectUrl || currentEntry.repoUrl)" class="project-actions">
-        <a v-if="currentEntry.projectUrl" :href="currentEntry.projectUrl" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm-link">在线预览 ↗</a>
-        <a v-if="currentEntry.repoUrl" :href="currentEntry.repoUrl" target="_blank" rel="noopener noreferrer" class="btn-secondary">GitHub 源码 ↗</a>
+      <div
+        v-if="currentEntry.type === 'PROJECT' && (currentEntry.projectUrl || currentEntry.repoUrl)"
+        class="project-actions"
+      >
+        <a
+          v-if="currentEntry.projectUrl"
+          :href="currentEntry.projectUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-primary btn-sm-link"
+          >在线预览 ↗</a
+        >
+        <a
+          v-if="currentEntry.repoUrl"
+          :href="currentEntry.repoUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary"
+          >GitHub 源码 ↗</a
+        >
       </div>
       <div v-if="currentEntry.tags.length" class="tag-row">
-        <NuxtLink v-for="t in currentEntry.tags" :key="t.id" :to="`/blog?tag=${encodeURIComponent(t.slug)}`" class="tag-pill">#{{ t.name }}</NuxtLink>
+        <NuxtLink
+          v-for="t in currentEntry.tags"
+          :key="t.id"
+          :to="`/blog?tag=${encodeURIComponent(t.slug)}`"
+          class="tag-pill"
+          >#{{ t.name }}</NuxtLink
+        >
       </div>
-      <img v-if="currentEntry.coverUrl" :src="currentEntry.coverUrl" :alt="currentEntry.title" class="cover-img" />
+      <img
+        v-if="currentEntry.coverUrl"
+        :src="currentEntry.coverUrl"
+        :alt="currentEntry.title"
+        class="cover-img"
+      />
     </header>
 
     <div class="article-body-grid" :class="{ 'no-toc': toc.length <= 1 }">
@@ -31,7 +69,8 @@
             :href="`#${item.id}`"
             :class="{ sub: item.level === 3 }"
             class="toc-link"
-          >{{ item.text }}</a>
+            >{{ item.text }}</a
+          >
         </div>
       </aside>
 
@@ -53,6 +92,7 @@ import { renderMarkdown } from '@steph/markdown/server';
 const props = defineProps<{ typeSegment: string }>();
 
 const route = useRoute();
+const session = useSession();
 const slug = computed(() => String(route.params.slug || ''));
 
 const { data: entry, error } = await useAsyncData(
@@ -62,16 +102,31 @@ const { data: entry, error } = await useAsyncData(
 );
 
 if (error.value || !entry.value) {
-  const code = (error.value as { statusCode?: number; status?: number } | null | undefined)?.statusCode
-    || (error.value as { status?: number } | null | undefined)?.status
-    || 404;
-  throw createError({ statusCode: code === 404 ? 404 : 500, statusMessage: '内容不存在或未公开', fatal: true });
+  const code =
+    (error.value as { statusCode?: number; status?: number } | null | undefined)?.statusCode ||
+    (error.value as { status?: number } | null | undefined)?.status ||
+    404;
+  throw createError({
+    statusCode: code === 404 ? 404 : 500,
+    statusMessage: '内容不存在或未公开',
+    fatal: true,
+  });
 }
 
 const currentEntry = computed<EntryDetail>(() => entry.value!);
-const backTo = computed(() => (props.typeSegment === 'project' ? '/projects' : props.typeSegment === 'fragment' ? '/fragments' : '/blog'));
+const backTo = computed(() =>
+  props.typeSegment === 'project'
+    ? '/projects'
+    : props.typeSegment === 'fragment'
+      ? '/fragments'
+      : '/blog',
+);
 const backLabel = computed(() =>
-  props.typeSegment === 'project' ? '返回项目作品' : props.typeSegment === 'fragment' ? '返回个人随笔' : '返回技术博客',
+  props.typeSegment === 'project'
+    ? '返回项目作品'
+    : props.typeSegment === 'fragment'
+      ? '返回个人随笔'
+      : '返回技术博客',
 );
 const kindLabel = computed(() => {
   if (currentEntry.value.type !== 'FRAGMENT') return '';
@@ -97,13 +152,20 @@ watch(
 
 const renderedHtml = computed(() => rendered.value.html);
 const toc = computed(() => rendered.value.toc);
-const readingMinutes = computed(() => rendered.value.readingTimeMinutes || currentEntry.value.readingTimeMinutes || 0);
+const readingMinutes = computed(
+  () => rendered.value.readingTimeMinutes || currentEntry.value.readingTimeMinutes || 0,
+);
 
 const { settings } = useSiteSettings();
 const showGiscus = computed(
   () =>
     settings.value.giscusEnabled === 'true' &&
-    Boolean(settings.value.giscusRepo && settings.value.giscusRepoId && settings.value.giscusCategory && settings.value.giscusCategoryId),
+    Boolean(
+      settings.value.giscusRepo &&
+      settings.value.giscusRepoId &&
+      settings.value.giscusCategory &&
+      settings.value.giscusCategoryId,
+    ),
 );
 const giscusMount = ref<HTMLElement | null>(null);
 
@@ -131,7 +193,10 @@ function mountGiscus() {
 onMounted(mountGiscus);
 watch(showGiscus, mountGiscus);
 
-const siteUrl = String(useRuntimeConfig().public.siteUrl || 'http://localhost:3000').replace(/\/+$/, '');
+const siteUrl = String(useRuntimeConfig().public.siteUrl || 'http://localhost:3000').replace(
+  /\/+$/,
+  '',
+);
 useSiteSeo({
   title: currentEntry.value.title,
   description: currentEntry.value.summary || undefined,
@@ -177,6 +242,30 @@ useSiteSeo({
 }
 .back-link:hover {
   color: var(--ink);
+}
+.article-title-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.article-title-line h1 {
+  flex: 1;
+  min-width: 0;
+}
+.article-edit-link {
+  margin-top: 10px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--soft);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+.article-edit-link:hover {
+  color: var(--accent-deep);
+  border-color: var(--accent);
 }
 h1 {
   font-family: 'Inter Tight Variable', 'Inter Variable', 'PingFang SC', sans-serif;

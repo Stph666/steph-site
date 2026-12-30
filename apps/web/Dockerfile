@@ -1,30 +1,23 @@
-FROM node:22.18-bookworm-slim AS build
+# syntax=docker/dockerfile:1
+FROM node:22-alpine AS deps
 WORKDIR /app
-
-# Build-time internal API URL for Nuxt Nitro server proxy rules
-ARG NUXT_API_INTERNAL=http://backend:8080
-ENV NUXT_API_INTERNAL=$NUXT_API_INTERNAL
-
-COPY package.json package-lock.json .npmrc ./
+ENV npm_config_registry=https://registry.npmjs.org/
+COPY package.json package-lock.json ./
 COPY packages/markdown/package.json packages/markdown/package.json
 COPY apps/web/package.json apps/web/package.json
-COPY apps/admin/package.json apps/admin/package.json
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
-COPY packages ./packages
-COPY tsconfig.json ./tsconfig.json
-COPY apps/web ./apps/web
-COPY scripts/lib/env.mjs scripts/run-web-build.mjs ./scripts/
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npm run build:markdown && node scripts/run-web-build.mjs
 
-RUN node scripts/run-web-build.mjs
-
-FROM node:22.18-bookworm-slim AS runner
+FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-ENV NITRO_HOST=0.0.0.0
-ENV NITRO_PORT=3000
-RUN groupadd --system steph && useradd --system --gid steph steph
-COPY --from=build --chown=steph:steph /app/apps/web/.output ./.output
-USER steph
+ENV PORT=3000
+ENV HOST=0.0.0.0
+COPY --from=build /app/apps/web/.output ./.output
 EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]

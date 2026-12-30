@@ -22,21 +22,32 @@ export function isTcpOpen(host, port, timeoutMs = 700) {
   });
 }
 
-function locateRedisBinary(env) {
-  const candidates = [
-    env.REDIS_SERVER_PATH,
-    'D:\\DevTools\\Databases\\Redis-x64-3.2.100\\redis-server.exe',
-  ].filter(Boolean);
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
+function findOnPath(names) {
+  const dirs = String(process.env.PATH || '')
+    .split(path.delimiter)
+    .filter(Boolean);
+  for (const dir of dirs) {
+    for (const name of names) {
+      const candidate = path.join(dir, name);
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+      } catch {
+        // Skip unreadable PATH entries
+      }
+    }
   }
   return null;
 }
 
+function locateRedisBinary(env) {
+  if (env.REDIS_SERVER_PATH && fs.existsSync(env.REDIS_SERVER_PATH)) return env.REDIS_SERVER_PATH;
+  return findOnPath(process.platform === 'win32' ? ['redis-server.exe'] : ['redis-server']);
+}
+
 /**
- * Starts the local dev Redis instance in an isolated directory with no conf file
- * (the Redis 3.2 conf on this machine contains legacy directives) and an explicit
- * password. Returns a handle { spawned, child, stop() } — caller decides cleanup.
+ * Starts an isolated local dev Redis instance in a dedicated project directory
+ * (without loading any user-level redis.conf, disabling RDB/AOF persistence and
+ * requiring REDIS_PASSWORD). Returns { spawned, child, stop() }.
  */
 export async function ensureRedis(env) {
   const host = env.REDIS_HOST || '127.0.0.1';
@@ -46,18 +57,24 @@ export async function ensureRedis(env) {
   }
   const bin = locateRedisBinary(env);
   if (!bin) {
-    console.warn('[redis] 未找到本机 redis-server.exe，后端将使用缓存/限流内存降级（不影响功能）。');
+    console.warn('[redis] 未找到 redis-server，后端将使用缓存/限流内存降级（不影响功能）。');
     return { spawned: false, child: null, stop: async () => {} };
   }
   const dir = path.join(ROOT_DIR, 'backend', 'data', 'redis-dev');
   fs.mkdirSync(dir, { recursive: true });
   const args = [
-    '--port', String(port),
-    '--bind', host,
-    '--dir', dir,
-    '--save', '',
-    '--appendonly', 'no',
-    '--logfile', path.join(dir, 'redis-dev.log'),
+    '--port',
+    String(port),
+    '--bind',
+    host,
+    '--dir',
+    dir,
+    '--save',
+    '',
+    '--appendonly',
+    'no',
+    '--logfile',
+    path.join(dir, 'redis-dev.log'),
   ];
   if (env.REDIS_PASSWORD) {
     args.push('--requirepass', env.REDIS_PASSWORD);
@@ -73,8 +90,14 @@ export async function ensureRedis(env) {
     await new Promise((r) => setTimeout(r, 300));
   }
   if (!ready) {
-    console.warn('[redis] Redis 启动超时，后端将使用缓存/限流降级。日志见 backend/data/redis-dev/redis-dev.log');
-    try { child.kill(); } catch { /* ignore */ }
+    console.warn(
+      '[redis] Redis 启动超时，后端将使用缓存/限流降级。日志见 backend/data/redis-dev/redis-dev.log',
+    );
+    try {
+      child.kill();
+    } catch {
+      /* ignore */
+    }
     return { spawned: false, child: null, stop: async () => {} };
   }
   return {

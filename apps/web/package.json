@@ -13,15 +13,25 @@
     "typecheck": "nuxi typecheck"
   },
   "dependencies": {
+    "@codemirror/lang-markdown": "^6.3.0",
+    "@codemirror/language": "^6.10.8",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.2",
     "@fontsource-variable/inter": "^5.2.5",
     "@fontsource-variable/inter-tight": "^5.2.5",
+    "@lezer/highlight": "^1.2.1",
     "@steph/markdown": "*",
+    "axios": "^1.7.9",
+    "codemirror": "^6.0.2",
+    "diff": "^8.0.0",
     "gsap": "^3.12.5",
     "nuxt": "^3.15.1",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "tailwindcss": "^4.1.0",
     "typescript": "^5.7.3",
     "vue-tsc": "^2.2.0"
   }

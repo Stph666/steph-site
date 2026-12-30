@@ -1,7 +1,7 @@
 <template>
-  <NuxtLink :to="entryHref(post)" class="post-row">
+  <article class="post-row">
     <span class="p-date">{{ formatDate(post.publishedAt || post.updatedAt) }}</span>
-    <div class="p-body">
+    <NuxtLink :to="entryHref(post)" class="p-body">
       <div class="p-name">
         <span v-if="kindLabel" class="kind-chip">{{ kindLabel }}</span>{{ post.title }}
       </div>
@@ -9,15 +9,21 @@
       <div v-if="post.tags.length" class="p-tags">
         <span v-for="t in post.tags.slice(0, 4)" :key="t.id">#{{ t.name }}</span>
       </div>
+    </NuxtLink>
+    <div class="p-side">
+      <NuxtLink :to="entryHref(post)" class="p-arrow" aria-label="查看详情">→</NuxtLink>
+      <NuxtLink v-if="session.user.value" :to="`/admin?entry=${post.id}`" class="p-edit"
+        >编辑</NuxtLink
+      >
     </div>
-    <span class="p-arrow" aria-hidden="true">→</span>
-  </NuxtLink>
+  </article>
 </template>
 
 <script setup lang="ts">
 import type { EntrySummary } from '~/composables/useSiteData';
 
 const props = defineProps<{ post: EntrySummary }>();
+const session = useSession();
 const kindLabel = computed(() => {
   if (props.post.type !== 'FRAGMENT') return '';
   return props.post.fragmentKind === 'essay' ? '长文' : '短记';
@@ -26,6 +32,7 @@ const kindLabel = computed(() => {
 
 <style scoped>
 .post-row {
+  position: relative;
   display: grid;
   grid-template-columns: 104px 1fr 28px;
   gap: 18px;
@@ -33,6 +40,31 @@ const kindLabel = computed(() => {
   border-bottom: 1px solid var(--border);
   align-items: start;
   transition: background-color 0.16s ease;
+}
+.p-body::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.p-side {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.p-edit {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--soft);
+  padding: 1px 6px;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.p-edit:hover {
+  color: var(--accent-deep);
+  background: var(--accent-soft);
 }
 .post-row:hover .p-name {
   color: var(--accent-deep);
@@ -84,7 +116,9 @@ const kindLabel = computed(() => {
   color: var(--soft);
   font-size: 18px;
   text-align: right;
-  transition: transform 0.2s ease, color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease;
 }
 .post-row:hover .p-arrow {
   transform: translateX(3px);
