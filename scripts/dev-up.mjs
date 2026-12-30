@@ -9,7 +9,7 @@ import {
   localTempEnv,
   resolveMavenCommand,
 } from './lib/env.mjs';
-import { ensureRedis } from './lib/redis.mjs';
+import { ensureRedis, isTcpOpen } from './lib/redis.mjs';
 
 const LOG_DIR = path.join(ROOT_DIR, '.cache', 'dev-logs');
 fs.mkdirSync(LOG_DIR, { recursive: true });
@@ -75,6 +75,22 @@ const env = {
   NUXT_API_INTERNAL:
     baseEnv.NUXT_API_INTERNAL || `http://127.0.0.1:${baseEnv.BACKEND_PORT || 8080}`,
 };
+
+const webPort = Number(env.WEB_PORT || 3000);
+const apiPort = Number(env.BACKEND_PORT || 8080);
+const busyPorts = [];
+if (await isTcpOpen('127.0.0.1', webPort)) busyPorts.push(webPort);
+if (await isTcpOpen('127.0.0.1', apiPort)) busyPorts.push(apiPort);
+if (busyPorts.length) {
+  console.error(
+    `[dev] 启动中止：端口 ${busyPorts.join('、')} 已被占用（很可能已有本项目的后端或前端在运行）。\n` +
+      `      若已有服务在跑，直接访问 http://localhost:${webPort}/ 即可；\n` +
+      '      若要重启，请先结束占用这些端口的旧进程（可用 Get-NetTCPConnection -LocalPort ' +
+      `${webPort},${apiPort} 查到 PID 后 taskkill /PID <PID> /T /F）。`,
+  );
+  process.exit(1);
+}
+
 redisInfo = await ensureRedis(env);
 if (redisInfo.spawned)
   console.log(`[dev] 已在隔离目录启动本地 Redis（端口 ${env.REDIS_PORT || 6379}）`);
@@ -94,7 +110,6 @@ spawnProc(
   process.platform === 'win32',
 );
 
-const webPort = String(env.WEB_PORT || 3000);
 // Nuxt 3 的 CLI 包名在不同版本可能是 @nuxt/cli 或 nuxi（可执行文件均为 bin/nuxi.mjs）。
 const nuxiCandidates = [
   path.join(ROOT_DIR, 'node_modules', '@nuxt', 'cli', 'bin', 'nuxi.mjs'),
@@ -108,7 +123,7 @@ if (nuxiBin) {
   spawnProc(
     'web',
     process.execPath,
-    [nuxiBin, 'dev', '--host', '0.0.0.0', '--port', webPort],
+    [nuxiBin, 'dev', '--host', '0.0.0.0', '--port', String(webPort)],
     env,
     path.join(ROOT_DIR, 'apps', 'web'),
   );
