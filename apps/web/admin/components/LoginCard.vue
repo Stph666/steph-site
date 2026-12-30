@@ -77,8 +77,10 @@ async function submit() {
   try {
     const me = await login(username.value.trim(), password.value);
     password.value = '';
-    await refreshStats();
+    // Emit before any further await so a parent v-if branch switch (triggered by login)
+    // can never unmount this card and silently drop the success event.
     emit('success', me);
+    await refreshStats();
   } catch (err) {
     errorMsg.value = err instanceof ApiClientError ? err.message : '登录失败，请稍后重试';
   } finally {

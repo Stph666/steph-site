@@ -214,6 +214,18 @@ async function main() {
       // Direct guest visit to protected content API must be rejected
       const guestMe = await page.evaluate(() => fetch('/api/v1/auth/me').then((r) => r.status));
       assert(guestMe === 401, `browser guest /auth/me expected 401 got ${guestMe}`);
+
+      // Direct guest visit to /admin must render inline login card, never an empty workbench
+      await page.goto(`${WEB_URL}/admin`, { waitUntil: 'networkidle' });
+      assert(
+        (await page.locator('input#username').count()) === 1,
+        'guest direct /admin must render inline login card (#username missing)',
+      );
+      assert(
+        (await page.locator('.workbench-shell').count()) === 0,
+        'guest direct /admin must not render workbench shell',
+      );
+      await page.goto(`${WEB_URL}/`, { waitUntil: 'networkidle' });
     });
 
     await run(

@@ -1,6 +1,6 @@
 <template>
   <div class="admin-scope admin-page-root">
-    <template v-if="session.user">
+    <template v-if="session.user.value">
       <div class="workbench-outer">
         <div class="workbench-shell" :class="{ 'sidebar-open': sidebarOpen }">
           <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false" />
@@ -29,7 +29,7 @@
     </div>
 
     <Teleport to="body">
-      <div v-if="session.authExpired.value && session.user" class="admin-scope">
+      <div v-if="session.authExpired.value && session.user.value" class="admin-scope">
         <div class="session-modal-mask" role="dialog" aria-modal="true" aria-label="重新登录">
           <LoginCard title="重新登录" @success="onReauthSuccess" />
         </div>
