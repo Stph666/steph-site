@@ -1,7 +1,8 @@
 import tailwindcss from '@tailwindcss/vite';
 import { adminCssScopePlugin } from './build/admin-css-scope.mjs';
 
-const apiInternal = process.env.NUXT_API_INTERNAL || 'http://127.0.0.1:8080';
+const apiInternal =
+  process.env.NUXT_API_INTERNAL || `http://127.0.0.1:${process.env.BACKEND_PORT || 8080}`;
 const adminHeaders = {
   'Cache-Control': 'private, no-store',
   'X-Robots-Tag': 'noindex, nofollow',
@@ -40,7 +41,6 @@ export default defineNuxtConfig({
       include: [
         'markdown-it',
         'sanitize-html',
-        'shiki',
         'gsap',
         'axios',
         'diff',

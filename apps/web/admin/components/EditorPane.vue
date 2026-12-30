@@ -175,12 +175,13 @@
         <Transition name="drawer">
           <SettingsDrawer
             v-if="settingsOpen"
-            v-model:form="form"
+            :form="form"
             v-model:tags="tags"
             v-model:primary-tag="primaryTag"
             class="settings-drawer-absolute absolute right-0 top-0 bottom-0 z-20 max-w-[92%]"
             :revisions="revisions"
             :revisions-loading="revisionsLoading"
+            @update:form="Object.assign(form, $event)"
             @close="settingsOpen = false"
             @refresh-revisions="loadRevisions"
             @view-revision="openRevision"
