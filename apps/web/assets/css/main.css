@@ -19,6 +19,8 @@ html[data-theme='light'] {
   --code-bg: #0d1117;
   --code-fg: #e6edf3;
   --shadow-soft: 0 8px 28px rgba(35, 24, 66, 0.06);
+  --shadow-card-hover: 0 28px 60px -16px rgba(35, 24, 66, 0.16), 0 10px 24px -10px rgba(35, 24, 66, 0.08);
+  --shadow-nav-scrolled: 0 16px 38px -10px rgba(25, 23, 28, 0.1), 0 4px 12px -4px rgba(25, 23, 28, 0.06);
   color-scheme: light;
 }
 
@@ -42,7 +44,18 @@ html[data-theme='dark'] {
   --code-bg: #0d1117;
   --code-fg: #e6edf3;
   --shadow-soft: 0 10px 32px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover: 0 30px 64px -14px rgba(0, 0, 0, 0.55), 0 12px 26px -10px rgba(0, 0, 0, 0.38);
+  --shadow-nav-scrolled: 0 16px 40px -10px rgba(0, 0, 0, 0.5), 0 4px 14px -4px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
+}
+
+:root {
+  /* Motion tokens measured from live motion reference design */
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-spring: cubic-bezier(0.33, 1.42, 0.05, 0.96);
+  --ease-elastic: cubic-bezier(0.22, 0.73, 0.3, 1.39);
+  --ease-overshoot: linear(0, .255, .4449, .6018, .7355, .8513, .9525, 1.0413, 1.1195, 1.1881, 1.2484, 1.3011, 1.3468, 1.3862, 1.4198, 1.4479, 1.4709, 1.4892, 1.503, 1.5126, 1.5182, 1.52, 1.5189, 1.5156, 1.5101, 1.5025, 1.4929, 1.4817, 1.469, 1.4552, 1.4406, 1.4254, 1.4099, 1.3943, 1.3787, 1.3633, 1.3481, 1.3333, 1.3188, 1.3048, 1.2912, 1.278, 1.2653, 1.253, 1.2412, 1.2298, 1.2188, 1.2083, 1.1981, 1.1883, 1.1789, 1.1698, 1.1611, 1.1528, 1.1447, 1.137, 1.1296, 1.1225, 1.1156, 1.1091, 1.1028, 1.0967, 1.0909, 1.0854, 1.0801, 1.075, 1.0701, 1.0654, 1.061, 1.0567, 1.0526, 1.0488, 1.0451, 1.0415, 1.0382, 1.035, 1.032, 1.0292, 1.0265, 1.0239, 1.0215, 1.0193, 1.0172, 1.0152, 1.0134, 1.0117, 1.0101, 1.0086, 1.0073, 1.0061, 1.005, 1.004, 1.0032, 1.0024, 1.0018, 1.0012, 1.0008, 1.0004, 1.0002, 1, 1);
+  --ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
 }
 
 *,
@@ -187,9 +200,109 @@ img {
   transition-duration: 0.08s;
 }
 
-.btn-sm {
+.btn-sm:not(:has(> .btn-inner)) {
   padding: 8px 15px !important;
   font-size: 12.5px !important;
+}
+
+/* Two-layer spring button (outer shell holds layout/focus, inner pill springs on hover) */
+.btn-primary:has(> .btn-inner),
+.btn-secondary:has(> .btn-inner) {
+  position: relative;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font-weight: inherit;
+  font-size: inherit;
+  transition: none;
+}
+.btn-primary:has(> .btn-inner):hover,
+.btn-secondary:has(> .btn-inner):hover,
+.btn-primary:has(> .btn-inner):active,
+.btn-secondary:has(> .btn-inner):active {
+  transform: none;
+}
+.btn-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: center center;
+  transition:
+    transform 0.3s var(--ease-elastic),
+    box-shadow 0.3s var(--ease-out),
+    background-color 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
+  transition:
+    transform 0.3s var(--ease-overshoot),
+    box-shadow 0.3s var(--ease-out),
+    background-color 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
+}
+.btn-primary > .btn-inner {
+  padding: 13px 24px;
+  background: var(--accent);
+  color: #19171c;
+  font-weight: 700;
+  font-size: 14px;
+  border: 1px solid transparent;
+  box-shadow: 0 6px 18px rgba(122, 64, 237, 0.14);
+}
+.btn-secondary > .btn-inner {
+  padding: 12px 21px;
+  background: var(--btn-white-bg);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.btn-sm:has(> .btn-inner) > .btn-inner {
+  padding: 8px 15px;
+  font-size: 12.5px;
+}
+@media (hover: hover) {
+  .btn-primary:has(> .btn-inner):hover:not(:disabled) > .btn-inner {
+    transform: scale(1.05);
+    box-shadow: 0 12px 28px rgba(122, 64, 237, 0.24);
+    transition:
+      transform 0.6s var(--ease-elastic),
+      box-shadow 0.4s var(--ease-out),
+      background-color 0.25s var(--ease-out);
+    transition:
+      transform 0.6s var(--ease-overshoot),
+      box-shadow 0.4s var(--ease-out),
+      background-color 0.25s var(--ease-out);
+  }
+  .btn-secondary:has(> .btn-inner):hover:not(:disabled) > .btn-inner {
+    transform: scale(1.05);
+    border-color: rgba(181, 147, 255, 0.7);
+    box-shadow: var(--shadow-soft);
+    transition:
+      transform 0.6s var(--ease-elastic),
+      box-shadow 0.4s var(--ease-out),
+      border-color 0.25s var(--ease-out);
+    transition:
+      transform 0.6s var(--ease-overshoot),
+      box-shadow 0.4s var(--ease-out),
+      border-color 0.25s var(--ease-out);
+  }
+}
+.btn-primary:has(> .btn-inner):active:not(:disabled) > .btn-inner,
+.btn-secondary:has(> .btn-inner):active:not(:disabled) > .btn-inner {
+  transform: scale(0.9);
+  transition: transform 0.1s linear;
+}
+.btn-primary:has(> .btn-inner):disabled,
+.btn-secondary:has(> .btn-inner):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .weight-hover {
@@ -209,13 +322,32 @@ img {
   background: var(--surface-strong);
   color: var(--muted);
   border: 1px solid transparent;
-  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+  transition:
+    transform 0.5s var(--ease-spring),
+    color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+  transition:
+    transform 0.5s var(--ease-overshoot),
+    color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
 }
-.tag-pill:hover,
-.tag-pill.is-active {
+.tag-pill:hover:not(.is-active) {
+  transform: scale(1.06);
   background: var(--accent-soft);
   color: var(--accent-deep);
   border-color: rgba(181, 147, 255, 0.45);
+}
+.tag-pill:active:not(.is-active) {
+  transform: scale(0.94);
+  transition-duration: 0.1s;
+}
+.tag-pill.is-active {
+  background: var(--accent);
+  color: #19171c;
+  border-color: transparent;
+  font-weight: 650;
 }
 
 .filter-bar {
@@ -242,11 +374,15 @@ img {
   padding: 9px 16px;
   font-size: 13.5px;
   outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.45s var(--ease-elastic),
+    border-color 0.2s var(--ease-out),
+    box-shadow 0.25s var(--ease-out);
 }
 .search-input:focus {
+  transform: scale(1.02);
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(181, 147, 255, 0.2);
+  box-shadow: 0 0 0 4px rgba(181, 147, 255, 0.18), var(--shadow-soft);
 }
 
 .pagination {
@@ -303,10 +439,17 @@ img {
 .prose a {
   color: var(--accent-deep);
   border-bottom: 1px solid rgba(181, 147, 255, 0.65);
-  transition: background-color 0.15s ease;
+  background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+  transition:
+    background-size 0.38s var(--ease-out),
+    border-color 0.2s var(--ease-out);
 }
 .prose a:hover {
-  background: var(--accent-soft);
+  background-size: 100% 100%;
+  border-bottom-color: transparent;
 }
 .prose strong {
   font-weight: 700;
@@ -390,13 +533,63 @@ img {
   margin-right: 6px;
 }
 
-.page-enter-active,
+.page-enter-active {
+  transition: opacity 0.22s var(--ease-out);
+}
 .page-leave-active {
   transition: opacity 0.14s ease;
 }
 .page-enter-from,
 .page-leave-to {
   opacity: 0;
+}
+
+/* First-paint hero pre-state: applied in <head> before any paint, removed only after
+   frame-0 inline styles are written. Never applied under reduced-motion or without JS. */
+html.hero-pre .hero .hero-pill {
+  opacity: 0 !important;
+  transform: scale(0.75) !important;
+}
+html.hero-pre .hero .line {
+  transform: translateY(112%) !important;
+}
+html.hero-pre .hero .period {
+  opacity: 0 !important;
+}
+html.hero-pre .hero .hero-copy .lead,
+html.hero-pre .hero .hero-copy .sub,
+html.hero-pre .hero .cta-row {
+  opacity: 0 !important;
+  transform: translateY(14px) !important;
+}
+
+/* Scroll-driven entrance (hidden pre-state only; reveal is driven by WAAPI in useScrollReveal.ts
+   so component-scoped `transition` shorthands can never override entrance curves). */
+html.motion-ok [data-rv][data-rv-state='hidden'] {
+  opacity: 0 !important;
+  translate: 0 20px !important;
+  transition: none !important;
+}
+html.motion-ok [data-rv='pill'][data-rv-state='hidden'] {
+  translate: 0 0 !important;
+  scale: 0.75 !important;
+}
+html.motion-ok [data-rv='card'][data-rv-state='hidden'] {
+  translate: 0 34px !important;
+  scale: 0.92 !important;
+}
+html.motion-ok [data-rv='media'][data-rv-state='hidden'] {
+  translate: 0 14px !important;
+  scale: 0.88 !important;
+}
+html.motion-ok [data-rv='title'][data-rv-state='hidden'] {
+  translate: 0 22px !important;
+}
+html.motion-ok [data-rv='row'][data-rv-state='hidden'] {
+  translate: 0 18px !important;
+}
+html.motion-ok [data-rv='prose'][data-rv-state='hidden'] {
+  translate: 0 14px !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

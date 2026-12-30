@@ -23,9 +23,9 @@
       </div>
 
       <div class="about-links">
-        <a v-if="settings.githubUrl" :href="settings.githubUrl" target="_blank" rel="noopener noreferrer" class="btn-primary">GitHub ↗</a>
-        <a v-if="settings.email && settings.email.trim()" :href="`mailto:${settings.email.trim()}`" class="btn-secondary">发邮件联系我</a>
-        <NuxtLink to="/projects" class="btn-secondary">看看项目</NuxtLink>
+        <a v-if="settings.githubUrl" :href="settings.githubUrl" target="_blank" rel="noopener noreferrer" class="btn-primary"><span class="btn-inner">GitHub ↗</span></a>
+        <a v-if="settings.email && settings.email.trim()" :href="`mailto:${settings.email.trim()}`" class="btn-secondary"><span class="btn-inner">发邮件联系我</span></a>
+        <NuxtLink to="/projects" class="btn-secondary"><span class="btn-inner">看看项目</span></NuxtLink>
       </div>
     </section>
   </div>

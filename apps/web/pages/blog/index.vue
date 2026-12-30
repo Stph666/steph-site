@@ -35,9 +35,9 @@
       <div v-else class="empty-state">{{ hasFilter ? '没有找到匹配的文章，换个关键词或标签试试。' : '这里还没有公开的文章。' }}</div>
 
       <nav v-if="totalPages > 1" class="pagination" aria-label="分页">
-        <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1" @click="goPage(page - 1)">← 上一页</button>
+        <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1" @click="goPage(page - 1)"><span class="btn-inner">← 上一页</span></button>
         <span>第 {{ page }} / {{ totalPages }} 页（共 {{ result.total }} 篇）</span>
-        <button type="button" class="btn-secondary btn-sm" :disabled="page >= totalPages" @click="goPage(page + 1)">下一页 →</button>
+        <button type="button" class="btn-secondary btn-sm" :disabled="page >= totalPages" @click="goPage(page + 1)"><span class="btn-inner">下一页 →</span></button>
       </nav>
     </section>
   </div>

@@ -13,9 +13,9 @@
       <div v-else class="empty-state">项目还在整理中，稍后再来看看。</div>
 
       <nav v-if="totalPages > 1" class="pagination" aria-label="分页">
-        <NuxtLink v-if="page > 1" :to="`/projects?page=${page - 1}`" class="btn-secondary btn-sm">← 上一页</NuxtLink>
+        <NuxtLink v-if="page > 1" :to="`/projects?page=${page - 1}`" class="btn-secondary btn-sm"><span class="btn-inner">← 上一页</span></NuxtLink>
         <span>第 {{ page }} / {{ totalPages }} 页</span>
-        <NuxtLink v-if="page < totalPages" :to="`/projects?page=${page + 1}`" class="btn-secondary btn-sm">下一页 →</NuxtLink>
+        <NuxtLink v-if="page < totalPages" :to="`/projects?page=${page + 1}`" class="btn-secondary btn-sm"><span class="btn-inner">下一页 →</span></NuxtLink>
       </nav>
     </section>
   </div>

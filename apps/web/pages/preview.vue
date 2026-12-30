@@ -8,7 +8,7 @@
     <div v-if="errorMessage" class="preview-error" role="alert">
       <h1>无法打开预览</h1>
       <p>{{ errorMessage }}</p>
-      <NuxtLink to="/" class="btn-secondary">回到公开首页</NuxtLink>
+      <NuxtLink to="/" class="btn-secondary"><span class="btn-inner">回到公开首页</span></NuxtLink>
     </div>
 
     <template v-else-if="entry">

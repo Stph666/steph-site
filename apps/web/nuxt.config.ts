@@ -41,7 +41,6 @@ export default defineNuxtConfig({
       include: [
         'markdown-it',
         'sanitize-html',
-        'gsap',
         'axios',
         'diff',
         'codemirror',
@@ -101,6 +100,11 @@ export default defineNuxtConfig({
           type: 'text/javascript',
           innerHTML:
             "(function(){try{var t=localStorage.getItem('steph-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();",
+        },
+        {
+          type: 'text/javascript',
+          innerHTML:
+            "(function(){try{var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduce){document.documentElement.classList.add('motion-ok');if(window.location.pathname==='/'){document.documentElement.classList.add('hero-pre');}}}catch(e){}})();",
         },
       ],
     },

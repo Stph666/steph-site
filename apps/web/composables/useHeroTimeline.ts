@@ -79,10 +79,11 @@ export function applyHeroFrame(t: number, els: HeroElementRefs, extras: HeroExtr
   const tx = m.tx;
   const tb = m.tb;
 
-  const pP = easeOutCubic(clamp01(t / 0.45));
+  const pP = easeOutCubic(clamp01(t / 0.5));
   if (pill) {
+    const ps = lerp(0.75, 1, easeOutBack(clamp01(t / 0.6)));
     pill.style.opacity = String(pP);
-    pill.style.transform = `translateY(${((1 - pP) * -10).toFixed(3)}px)`;
+    pill.style.transform = `scale(${ps.toFixed(4)})`;
   }
   const l1 = easeOutCubic(clamp01((t - 0.1) / 0.62));
   if (line1) line1.style.transform = `translateY(${((1 - l1) * 112).toFixed(3)}%)`;
@@ -139,10 +140,9 @@ export function applyHeroFrame(t: number, els: HeroElementRefs, extras: HeroExtr
   setFadeUp(extras.lead, easeOutCubic(clamp01((t - 0.72) / 0.5)), 14);
   setFadeUp(extras.sub, easeOutCubic(clamp01((t - 0.84) / 0.5)), 14);
   setFadeUp(extras.cta, easeOutCubic(clamp01((t - 0.98) / 0.5)), 14);
-  setFadeUp(extras.secProj, easeOutCubic(clamp01((t - 1.18) / 0.55)), 18);
-  const pBelow = easeOutCubic(clamp01((t - 1.32) / 0.55));
-  setFadeUp(extras.secPosts, pBelow, 18);
-  if (extras.footer) extras.footer.style.opacity = String(pBelow);
+  if (extras.secProj) setFadeUp(extras.secProj, easeOutCubic(clamp01((t - 1.18) / 0.55)), 18);
+  if (extras.secPosts) setFadeUp(extras.secPosts, easeOutCubic(clamp01((t - 1.32) / 0.55)), 18);
+  if (extras.footer) extras.footer.style.opacity = String(easeOutCubic(clamp01((t - 1.32) / 0.55)));
 }
 
 export function finishHeroImmediately(els: HeroElementRefs, extras: HeroExtras, m: HeroMetrics) {

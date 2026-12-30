@@ -33,13 +33,35 @@ const kindLabel = computed(() => {
 <style scoped>
 .post-row {
   position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 104px 1fr 28px;
+  grid-template-columns: 104px 1fr 32px;
   gap: 18px;
   padding: 18px 4px;
   border-bottom: 1px solid var(--border);
   align-items: start;
-  transition: background-color 0.16s ease;
+}
+.post-row::before {
+  content: '';
+  position: absolute;
+  inset: 4px -12px;
+  border-radius: 14px;
+  background: var(--surface-hover);
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    opacity 0.3s var(--ease-out),
+    transform 0.45s var(--ease-spring);
+  z-index: -1;
+  pointer-events: none;
+}
+.post-row:hover::before,
+.post-row:focus-within::before {
+  opacity: 1;
+  transform: scale(1);
+}
+.post-row:hover {
+  border-bottom-color: transparent;
 }
 .p-body::after {
   content: '';
@@ -68,6 +90,7 @@ const kindLabel = computed(() => {
 }
 .post-row:hover .p-name {
   color: var(--accent-deep);
+  translate: 6px 0;
 }
 .p-date {
   font-size: 13px;
@@ -81,7 +104,11 @@ const kindLabel = computed(() => {
   margin-bottom: 5px;
   letter-spacing: -0.01em;
   line-height: 1.45;
-  transition: color 0.16s ease;
+  color: var(--ink);
+  translate: 0 0;
+  transition:
+    translate 0.45s var(--ease-spring),
+    color 0.25s var(--ease-out);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -113,21 +140,44 @@ const kindLabel = computed(() => {
   color: var(--soft);
 }
 .p-arrow {
-  color: var(--soft);
-  font-size: 18px;
-  text-align: right;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
   transition:
-    transform 0.2s ease,
-    color 0.2s ease;
+    transform 0.55s var(--ease-overshoot),
+    background-color 0.25s var(--ease-out),
+    color 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
 }
-.post-row:hover .p-arrow {
-  transform: translateX(3px);
-  color: var(--accent-deep);
+.post-row:hover .p-arrow,
+.p-arrow:focus-visible {
+  transform: translateX(2px) scale(1.1);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #19171c;
+}
+.p-arrow:hover {
+  transform: translateX(4px) scale(1.14);
+}
+.p-arrow:active {
+  transform: scale(0.92);
+  transition-duration: 0.1s;
 }
 @media (max-width: 640px) {
   .post-row {
-    grid-template-columns: 1fr 22px;
+    grid-template-columns: 1fr 32px;
     gap: 10px;
+  }
+  .post-row::before {
+    inset: 4px -8px;
   }
   .p-date {
     grid-column: 1 / -1;

@@ -5,7 +5,7 @@
     <section id="home-featured" class="section page-shell" aria-labelledby="featured-heading">
       <div class="sec-head">
         <h2 id="featured-heading"><small>SELECTED WORK</small>精选项目</h2>
-        <NuxtLink to="/projects" class="more weight-hover">查看全部项目 →</NuxtLink>
+        <NuxtLink to="/projects" class="more">查看全部项目 <span class="more-arrow">→</span></NuxtLink>
       </div>
       <div v-if="projects.length" class="proj-grid">
         <ProjectCard v-for="p in projects" :key="p.id" :project="p" />
@@ -16,7 +16,7 @@
     <section id="home-latest" class="section posts page-shell" aria-labelledby="latest-heading">
       <div class="sec-head">
         <h2 id="latest-heading"><small>LATEST WRITING</small>最新文章</h2>
-        <NuxtLink to="/blog" class="more weight-hover">进入技术博客 →</NuxtLink>
+        <NuxtLink to="/blog" class="more">进入技术博客 <span class="more-arrow">→</span></NuxtLink>
       </div>
       <div v-if="posts.length" class="posts-list">
         <PostRow v-for="post in posts" :key="post.id" :post="post" />
@@ -78,6 +78,20 @@ useSiteSeo({
   color: var(--accent-deep);
   font-weight: 650;
   padding-bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.45s var(--ease-spring), color 0.2s var(--ease-out);
+}
+.more:hover {
+  transform: translateX(2px);
+}
+.more-arrow {
+  display: inline-block;
+  transition: transform 0.45s var(--ease-spring);
+}
+.more:hover .more-arrow {
+  transform: translateX(5px);
 }
 .proj-grid {
   display: grid;

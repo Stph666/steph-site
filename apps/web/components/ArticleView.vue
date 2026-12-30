@@ -1,7 +1,9 @@
 <template>
   <article v-if="currentEntry" class="article-shell">
     <header class="article-head">
-      <NuxtLink :to="backTo" class="back-link">← {{ backLabel }}</NuxtLink>
+      <NuxtLink :to="backTo" class="back-link"
+        ><span class="back-arrow" aria-hidden="true">←</span> {{ backLabel }}</NuxtLink
+      >
       <div class="article-title-line">
         <h1>{{ currentEntry.title }}</h1>
         <NuxtLink
@@ -31,7 +33,7 @@
           target="_blank"
           rel="noopener noreferrer"
           class="btn-primary btn-sm-link"
-          >在线预览 ↗</a
+          ><span class="btn-inner">在线预览 ↗</span></a
         >
         <a
           v-if="currentEntry.repoUrl"
@@ -39,7 +41,7 @@
           target="_blank"
           rel="noopener noreferrer"
           class="btn-secondary"
-          >GitHub 源码 ↗</a
+          ><span class="btn-inner">GitHub 源码 ↗</span></a
         >
       </div>
       <div v-if="currentEntry.tags.length" class="tag-row">
@@ -80,7 +82,9 @@
     </div>
 
     <footer class="article-foot">
-      <NuxtLink :to="backTo" class="btn-secondary">← {{ backLabel }}</NuxtLink>
+      <NuxtLink :to="backTo" class="btn-secondary"
+        ><span class="btn-inner">← {{ backLabel }}</span></NuxtLink
+      >
     </footer>
   </article>
 </template>
@@ -237,11 +241,24 @@ useSiteSeo({
 .back-link {
   font-size: 13px;
   color: var(--soft);
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 20px;
+  transition:
+    color 0.2s var(--ease-out),
+    transform 0.45s var(--ease-spring);
+}
+.back-arrow {
+  display: inline-block;
+  transition: transform 0.45s var(--ease-spring);
 }
 .back-link:hover {
   color: var(--ink);
+  transform: translateX(-2px);
+}
+.back-link:hover .back-arrow {
+  transform: translateX(-4px);
 }
 .article-title-line {
   display: flex;
@@ -263,9 +280,18 @@ useSiteSeo({
   padding: 4px 11px;
   border-radius: 999px;
 }
+.article-edit-link {
+  transition:
+    transform 0.5s var(--ease-overshoot),
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out);
+}
 .article-edit-link:hover {
   color: var(--accent-deep);
   border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: scale(1.06);
 }
 h1 {
   font-family: 'Inter Tight Variable', 'Inter Variable', 'PingFang SC', sans-serif;
@@ -298,6 +324,9 @@ h1 {
   margin-top: 20px;
 }
 .btn-sm-link {
+  font-size: 13.5px;
+}
+.btn-sm-link > .btn-inner {
   padding: 10px 20px;
   font-size: 13.5px;
 }
@@ -348,6 +377,9 @@ h1 {
   font-size: 12.5px;
   color: var(--muted);
   line-height: 1.45;
+  transition:
+    transform 0.45s var(--ease-spring),
+    color 0.2s var(--ease-out);
 }
 .toc-link.sub {
   padding-left: 12px;
@@ -356,6 +388,7 @@ h1 {
 }
 .toc-link:hover {
   color: var(--accent-deep);
+  transform: translateX(4px);
 }
 .giscus-area {
   max-width: 760px;

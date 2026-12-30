@@ -14,6 +14,8 @@ import { onBeforeUnmount, onMounted } from 'vue';
 import { onUnauthorized } from '~/admin/api/client';
 import { useSession } from '~/admin/stores/session';
 
+useScrollReveal();
+
 const route = useRoute();
 const session = useSession();
 

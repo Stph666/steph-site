@@ -1,7 +1,7 @@
 <template>
-  <header class="site-header" :class="{ 'menu-open': menuOpen }">
+  <header class="site-header" :class="{ 'menu-open': menuOpen, 'is-scrolled': scrolled }">
     <div class="header-capsule">
-      <NuxtLink to="/" class="brand weight-hover" aria-label="Steph 首页" @click="menuOpen = false">
+      <NuxtLink to="/" class="brand" aria-label="Steph 首页" @click="menuOpen = false">
         <span class="brand-dot" aria-hidden="true" />{{ settings.siteName || 'Steph' }}
       </NuxtLink>
 
@@ -10,7 +10,7 @@
           v-for="item in navItems"
           :key="item.to"
           :to="item.to"
-          class="nav-link weight-hover"
+          class="nav-link"
           :class="{ on: isActive(item) }"
         >
           {{ item.label }}
@@ -85,18 +85,20 @@
       </div>
     </div>
 
-    <nav v-if="menuOpen" id="mobile-nav" class="mobile-nav" aria-label="移动端导航">
-      <NuxtLink
-        v-for="item in navItems"
-        :key="item.to"
-        :to="item.to"
-        class="mobile-link"
-        :class="{ on: isActive(item) }"
-        @click="menuOpen = false"
-      >
-        {{ item.label }}
-      </NuxtLink>
-    </nav>
+    <Transition name="menu-pop">
+      <nav v-if="menuOpen" id="mobile-nav" class="mobile-nav" aria-label="移动端导航">
+        <NuxtLink
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          class="mobile-link"
+          :class="{ on: isActive(item) }"
+          @click="menuOpen = false"
+        >
+          {{ item.label }}
+        </NuxtLink>
+      </nav>
+    </Transition>
   </header>
 </template>
 
@@ -106,6 +108,7 @@ const { settings } = useSiteSettings();
 const session = useSession();
 const menuOpen = ref(false);
 const isDark = ref(false);
+const scrolled = ref(false);
 
 const navItems = computed(() => {
   const items = [
@@ -154,13 +157,20 @@ function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') menuOpen.value = false;
 }
 
+function onScroll() {
+  scrolled.value = window.scrollY > 24;
+}
+
 onMounted(() => {
   syncTheme();
+  onScroll();
   window.addEventListener('keydown', onKeydown);
+  window.addEventListener('scroll', onScroll, { passive: true });
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown);
+  window.removeEventListener('scroll', onScroll);
 });
 </script>
 
@@ -186,6 +196,14 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 20px;
   box-shadow: 0 4px 24px rgba(30, 22, 50, 0.05);
+  transition:
+    box-shadow 0.5s var(--ease-out),
+    background-color 0.3s var(--ease-out),
+    border-color 0.3s var(--ease-out);
+}
+.site-header.is-scrolled .header-capsule {
+  box-shadow: var(--shadow-nav-scrolled);
+  border-color: var(--border-strong);
 }
 .brand {
   font-weight: 800;
@@ -195,26 +213,68 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  transition: transform 0.5s var(--ease-overshoot);
+}
+.brand:hover {
+  transform: scale(1.03);
 }
 .brand-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #7a40ed;
+  background: var(--accent);
+  transition: transform 0.55s var(--ease-overshoot);
+}
+.brand:hover .brand-dot {
+  transform: scale(1.45);
 }
 .desktop-nav {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 8px;
   font-size: 14px;
 }
 .nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--muted);
-  padding: 6px 2px;
+  padding: 6px 11px 9px;
+  border-radius: 999px;
+  transition:
+    transform 0.5s var(--ease-overshoot),
+    color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out);
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform 0.5s var(--ease-overshoot);
+}
+.nav-link:hover {
+  color: var(--ink);
+  background: var(--surface);
+  transform: scale(1.04);
+}
+.nav-link:active {
+  transform: scale(0.95);
+  transition-duration: 0.1s;
 }
 .nav-link.on {
   color: var(--ink);
   font-weight: 700;
+}
+.nav-link.on::after {
+  transform: scale(1);
 }
 .header-actions {
   display: flex;
@@ -228,10 +288,19 @@ onBeforeUnmount(() => {
   font-size: 12.5px;
   font-weight: 650;
   background: var(--card-bg);
-  transition: transform 0.16s ease;
+  transition:
+    transform 0.5s var(--ease-overshoot),
+    border-color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out);
 }
 .gh-pill:hover {
-  transform: translateY(-1px);
+  transform: scale(1.06);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.gh-pill:active {
+  transform: scale(0.93);
+  transition-duration: 0.1s;
 }
 .icon-btn,
 .menu-toggle {
@@ -245,12 +314,27 @@ onBeforeUnmount(() => {
   justify-content: center;
   cursor: pointer;
   transition:
-    background-color 0.16s ease,
-    transform 0.16s ease;
+    transform 0.5s var(--ease-overshoot),
+    background-color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+}
+.icon-btn svg,
+.menu-toggle svg {
+  transition: transform 0.5s var(--ease-spring);
 }
 .icon-btn:hover,
 .menu-toggle:hover {
   background: var(--surface-strong);
+  border-color: var(--border-strong);
+  transform: scale(1.08);
+}
+.icon-btn:hover svg {
+  transform: rotate(18deg) scale(1.08);
+}
+.icon-btn:active,
+.menu-toggle:active {
+  transform: scale(0.9);
+  transition-duration: 0.1s;
 }
 .menu-toggle {
   display: none;
@@ -264,15 +348,40 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-soft);
+  transform-origin: top center;
+}
+.menu-pop-enter-active {
+  transition:
+    opacity 0.25s var(--ease-out),
+    transform 0.45s var(--ease-spring);
+}
+.menu-pop-leave-active {
+  transition:
+    opacity 0.15s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+.menu-pop-enter-from,
+.menu-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
 }
 .mobile-link {
   padding: 11px 14px;
   border-radius: 12px;
   font-size: 14.5px;
   color: var(--muted);
+  transition:
+    transform 0.4s var(--ease-spring),
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out);
+}
+.mobile-link:hover {
+  transform: translateX(4px);
+  background: var(--surface);
+  color: var(--ink);
 }
 .mobile-link.on {
-  color: var(--ink);
+  color: var(--accent-deep);
   font-weight: 700;
   background: var(--accent-soft);
 }

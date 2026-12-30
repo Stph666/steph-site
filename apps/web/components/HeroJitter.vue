@@ -15,8 +15,8 @@
       <p ref="leadRef" class="lead">{{ lead }}</p>
       <p ref="subRef" class="sub">{{ sub }}</p>
       <div ref="ctaRef" class="cta-row">
-        <NuxtLink to="/blog" class="btn-primary">Read the blog →</NuxtLink>
-        <NuxtLink to="/projects" class="btn-secondary">精选项目</NuxtLink>
+        <NuxtLink to="/blog" class="btn-primary"><span class="btn-inner">Read the blog →</span></NuxtLink>
+        <NuxtLink to="/projects" class="btn-secondary"><span class="btn-inner">精选项目</span></NuxtLink>
       </div>
     </div>
   </section>
@@ -58,15 +58,9 @@ const leadRef = ref<HTMLElement | null>(null);
 const subRef = ref<HTMLElement | null>(null);
 const ctaRef = ref<HTMLElement | null>(null);
 
-interface HeroTimelineHandle {
-  to(target: object, vars: Record<string, unknown>, position?: number | string): HeroTimelineHandle;
-  play(): void;
-  kill(): void;
-}
-
-let timeline: HeroTimelineHandle | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let motionMedia: MediaQueryList | null = null;
+let rafId: number | null = null;
 
 function refs(): HeroElementRefs {
   return {
@@ -80,13 +74,13 @@ function refs(): HeroElementRefs {
 }
 
 function extras(): HeroExtras {
+  // Below-fold sections are driven by the global scroll reveal system, not this timeline,
+  // so scroll-triggered entrances and hero timing never compete for inline styles.
+  void props.belowSections;
   return {
     lead: leadRef.value,
     sub: subRef.value,
     cta: ctaRef.value,
-    secProj: props.belowSections?.secProj ?? null,
-    secPosts: props.belowSections?.secPosts ?? null,
-    footer: props.belowSections?.footer ?? null,
   };
 }
 
@@ -95,77 +89,74 @@ onMounted(() => {
   const r = refs();
   const ex = extras();
   let metrics = computeHeroMetrics(r);
+  let cancelled = false;
 
-  // Below-fold elements belong to parent page: grab fallback IDs if refs not passed
-  if (!ex.secProj) ex.secProj = document.getElementById('home-featured');
-  if (!ex.secPosts) ex.secPosts = document.getElementById('home-latest');
+  const clearPrePaint = () => {
+    document.documentElement.classList.remove('hero-pre');
+  };
 
   const setDone = () => {
-    finishHeroImmediately(r, ex, metrics);
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    rafId = null;
+    clearPrePaint();
+    metrics = computeHeroMetrics(refs());
+    finishHeroImmediately(refs(), ex, metrics);
     if (stageRef.value) stageRef.value.dataset.heroState = 'done';
   };
+
+  resizeObserver = new ResizeObserver(() => {
+    if (stageRef.value?.dataset.heroState === 'running') {
+      metrics = computeHeroMetrics(refs());
+    }
+  });
+  if (stageRef.value) resizeObserver.observe(stageRef.value);
 
   if (motionMedia.matches) {
     setDone();
     return;
   }
 
-  // Immediately set initial frame after hydration (SSR HTML was clean final state for no-JS)
+  // Write frame 0 inline styles synchronously before removing the pre-paint class so the
+  // browser's first painted frame is already the clean start state (no final-page flash).
   applyHeroFrame(0, r, ex, metrics);
-  if (stageRef.value) stageRef.value.dataset.heroState = 'running';
+  clearPrePaint();
 
-  let cancelled = false;
-  const start = async () => {
-    try {
-      if (document.fonts) {
-        await Promise.race([
-          Promise.all([
-            document.fonts.load('800 96px "Inter Tight Variable"'),
-            document.fonts.ready,
-          ]),
-          new Promise((resolve) => setTimeout(resolve, 600)),
-        ]);
-      }
-    } catch {
-      // Font loading best-effort; proceed with current metrics
-    }
+  // Re-measure the period slot once web fonts settle, without blocking animation start.
+  if (document.fonts) {
+    document.fonts.ready
+      .then(() => {
+        if (!cancelled && stageRef.value?.dataset.heroState === 'running') {
+          metrics = computeHeroMetrics(refs());
+        }
+      })
+      .catch(() => {});
+  }
+
+  // Align t=0 with the frame where 'running' is published so external observers and our
+  // clock share the same time origin within a single animation frame.
+  rafId = requestAnimationFrame((startNow) => {
     if (cancelled || !stageRef.value) return;
-    metrics = computeHeroMetrics(r);
-    const state = { t: 0 };
-    const { gsap } = await import('gsap');
-    if (cancelled || !stageRef.value) return;
-    timeline = gsap.timeline({
-      defaults: { ease: 'none' },
-      onComplete: () => {
-        finishHeroImmediately(r, ex, metrics);
-        if (stageRef.value) stageRef.value.dataset.heroState = 'done';
-      },
-    });
-    timeline.to(
-      state,
-      {
-        t: 2.22,
-        duration: 2.22,
-        ease: 'none',
-        onUpdate: () => applyHeroFrame(state.t, refs(), ex, metrics),
-      },
-      0,
-    );
-    timeline.play();
+    applyHeroFrame(0, refs(), ex, metrics);
+    stageRef.value.dataset.heroState = 'running';
 
-    resizeObserver = new ResizeObserver(() => {
-      if (stageRef.value?.dataset.heroState === 'running') {
-        metrics = computeHeroMetrics(refs());
+    const tick = (now: number) => {
+      if (cancelled) return;
+      const t = (now - startNow) / 1000;
+      if (t >= 2.22) {
+        setDone();
+        return;
       }
-    });
-    resizeObserver.observe(stageRef.value);
-  };
-
-  void start();
+      applyHeroFrame(t, refs(), ex, metrics);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  });
 
   onBeforeUnmount(() => {
     cancelled = true;
-    timeline?.kill();
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    rafId = null;
+    clearPrePaint();
     resizeObserver?.disconnect();
   });
 });
@@ -192,6 +183,7 @@ onMounted(() => {
   padding: 7px 14px;
   border-radius: 999px;
   margin-bottom: 26px;
+  transform-origin: left center;
 }
 .hero-pill i {
   width: 6px;

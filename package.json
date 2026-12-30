@@ -28,6 +28,7 @@
     "test": "npm run test --workspace=@steph/markdown",
     "test:backend": "node scripts/run-backend-tests.mjs",
     "test:motion": "node scripts/verify-motion.mjs",
+    "test:interactions": "node scripts/verify-interactions.mjs",
     "test:e2e": "node scripts/e2e-smoke.mjs"
   },
   "devDependencies": {

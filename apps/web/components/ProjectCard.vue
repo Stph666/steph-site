@@ -17,14 +17,15 @@
           <span class="cover-kicker">{{ primaryLabel }}</span>
           <span class="cover-monogram">{{ monogram }}</span>
         </div>
+        <div class="cover-overlay" aria-hidden="true">
+          <span class="cover-cta">查看详情 ↗</span>
+        </div>
       </div>
     </NuxtLink>
 
     <div class="p-meta">{{ metaLine }}</div>
     <h3 class="p-title">
-      <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`" class="weight-hover">{{
-        project.title
-      }}</NuxtLink>
+      <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`">{{ project.title }}</NuxtLink>
     </h3>
     <p v-if="project.summary" class="p-desc">{{ project.summary }}</p>
 
@@ -87,14 +88,16 @@ const metaLine = computed(() => {
   display: flex;
   flex-direction: column;
   transition:
-    border-color 0.22s ease,
-    box-shadow 0.25s ease,
-    transform 0.25s ease;
+    border-color 0.3s var(--ease-out),
+    box-shadow 0.45s var(--ease-out),
+    transform 0.6s var(--ease-spring);
 }
-.project-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-soft);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .project-card:hover {
+    border-color: rgba(181, 147, 255, 0.6);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-6px);
+  }
 }
 .cover-link {
   display: block;
@@ -111,10 +114,7 @@ const metaLine = computed(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.project-card:hover .cover-img {
-  transform: scale(1.03);
+  transition: transform 0.65s var(--ease-out);
 }
 .cover-fallback {
   height: 100%;
@@ -124,10 +124,56 @@ const metaLine = computed(() => {
   flex-direction: column;
   justify-content: space-between;
   padding: 16px 18px;
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.65s var(--ease-out);
 }
-.project-card:hover .cover-fallback {
-  transform: scale(1.03);
+.project-card:hover .cover-img,
+.project-card:focus-within .cover-img,
+.project-card:hover .cover-fallback,
+.project-card:focus-within .cover-fallback {
+  transform: scale(1.08);
+}
+.cover-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(22, 15, 38, 0.38);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.3s var(--ease-out),
+    backdrop-filter 0.3s var(--ease-out);
+}
+.cover-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #19171c;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  box-shadow: 0 12px 28px rgba(15, 10, 28, 0.28);
+  opacity: 0;
+  transform: scale(0.65) translateY(12px);
+  transition:
+    transform 0.55s var(--ease-spring),
+    opacity 0.22s var(--ease-out);
+}
+.project-card:hover .cover-overlay,
+.project-card:focus-within .cover-overlay {
+  opacity: 1;
+}
+.project-card:hover .cover-cta,
+.project-card:focus-within .cover-cta {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition-delay: 0.05s, 0.05s;
 }
 .cover-kicker {
   font-size: 11px;
@@ -159,6 +205,12 @@ const metaLine = computed(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.p-title a {
+  transition: color 0.25s var(--ease-out);
+}
+.p-title a:hover {
+  color: var(--accent-deep);
 }
 .p-desc {
   font-size: 13.5px;
@@ -192,6 +244,20 @@ const metaLine = computed(() => {
   border: 1px solid var(--border);
   padding: 3px 9px;
   border-radius: 999px;
+  transition:
+    transform 0.45s var(--ease-overshoot),
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+}
+.tag:hover {
+  transform: scale(1.08);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  border-color: rgba(181, 147, 255, 0.5);
+}
+.tag:active {
+  transform: scale(0.94);
 }
 .p-links {
   display: flex;
@@ -204,5 +270,19 @@ const metaLine = computed(() => {
 .detail-link,
 .repo-link {
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 0% 1.5px;
+  transition:
+    transform 0.4s var(--ease-spring),
+    background-size 0.3s var(--ease-out);
+}
+.detail-link:hover,
+.repo-link:hover {
+  transform: translateX(2px);
+  background-size: 100% 1.5px;
 }
 </style>

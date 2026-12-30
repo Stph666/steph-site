@@ -69,11 +69,13 @@ const year = new Date().getFullYear();
   background: var(--soft);
   opacity: 0.65;
   transition:
-    opacity 0.16s ease,
-    background-color 0.16s ease;
+    transform 0.5s var(--ease-overshoot),
+    opacity 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out);
 }
 .admin-dot-link:hover .admin-dot {
   opacity: 1;
+  transform: scale(1.55);
   background: var(--accent);
 }
 .footer-links {
@@ -82,8 +84,17 @@ const year = new Date().getFullYear();
 }
 .footer-links a {
   color: var(--muted);
+  display: inline-block;
+  transition:
+    transform 0.5s var(--ease-overshoot),
+    color 0.2s var(--ease-out);
 }
 .footer-links a:hover {
-  color: var(--ink);
+  color: var(--accent-deep);
+  transform: translateY(-2px) scale(1.05);
+}
+.footer-links a:active {
+  transform: scale(0.94);
+  transition-duration: 0.1s;
 }
 </style>
