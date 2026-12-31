@@ -10,12 +10,11 @@ target/
 # Backend local runtime data (uploads, redis dev data, logs)
 backend/data/
 
-# Local private reference notes and working directories (never commit)
+# Local drafts, backups and reference notes
 /local-backup/
 /private-notes/
 *.local.md
 /docs/*.local.md
-/docs/HANDOFF.md
 /docs/refs.md
 /docs/research/
 /prototype/
@@ -24,33 +23,6 @@ backend/data/
 artifacts/
 *.log
 *preview*.gif
-
-# AI coding assistants & agent tool files
-.claude/
-CLAUDE.md
-CLAUDE.local.md
-.cursor/
-.cursorrules
-.cursorrules.*
-.windsurf/
-.windsurfrules
-.codeium/
-.codex/
-.agents/
-AGENTS.md
-AGENTS.local.md
-.trae/
-.qoder/
-.kiro/
-.gemini/
-GEMINI.md
-.continue/
-.aider*
-.augment/
-.copilot/
-.github/copilot-instructions.md
-.workbuddy/
-.doubao/
 
 # Environment & secrets
 .env

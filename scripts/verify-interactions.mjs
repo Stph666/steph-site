@@ -85,7 +85,7 @@ async function verifyNoStaticFlash(browser) {
     const runningFrames = trace.filter((f) => f.state === 'running');
     check(
       runningFrames.length >= 25,
-      `${theme}: Lottie Grow 动效连续平滑播放（非瞬间跳帧）`,
+      `${theme}: 首屏 Lottie 动效连续平滑播放（非瞬间跳帧）`,
       `运行帧数=${runningFrames.length}`,
     );
 
@@ -526,4 +526,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✘ ${f}`);
   process.exit(1);
 }
-console.log('\n[verify-interactions] 全部首屏无闪屏、滚动入场、悬停微交互验收项通过 ✔');
+console.log('\n[verify-interactions] 全部首屏无闪屏、滚动入场、悬停微交互测试全部通过 ✔');

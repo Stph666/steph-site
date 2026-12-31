@@ -230,7 +230,7 @@ const variant = computed<'vision' | 'rag' | 'drive' | 'code'>(() => {
   container-type: size;
 }
 
-/* Shared floating app window inside card (Jitter layered soft shadow) */
+/* Floating app window card with soft layered shadow */
 .app-window {
   width: 84%;
   height: 80%;

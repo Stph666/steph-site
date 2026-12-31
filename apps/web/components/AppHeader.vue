@@ -18,7 +18,7 @@
 
     <div class="header-frame">
       <div class="header-inner">
-        <!-- Morphing background plate (Jitter .mainNavBg equivalent) -->
+        <!-- Sliding background plate behind navigation -->
         <div class="main-nav-bg" aria-hidden="true" />
 
         <div class="header-bar">
@@ -310,7 +310,7 @@
         </div>
       </div>
 
-      <!-- Jitter minimized top-right floating capsule group -->
+      <!-- Minimized floating capsule navigation shown on scroll -->
       <div class="mini-float" :class="{ show: minimized && !menuOpen }" aria-label="悬浮快捷导航">
         <NuxtLink to="/projects" class="mini-float-link" @click="closeAll">项目</NuxtLink>
         <NuxtLink v-if="session.user.value" to="/admin" class="mini-float-pill" @click="closeAll"

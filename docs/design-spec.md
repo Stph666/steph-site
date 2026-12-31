@@ -4,10 +4,10 @@
 
 ## 1. 设计原则
 
-1. **叙事焦点与全站微交互并存**：首屏 `Make ideas` / `in motion.` 逐字弹性入场后定格；其余组件提供一致手感的反馈（按钮内层弹性缩放与回缩、卡片浮起与详情遮罩弹出、文章行滑移与圆钮箭头、顶栏导航胶囊与下拉面板），不使用工具演示面板（Motion Studio / Motion Lab）或重播按钮。
+1. **叙事焦点与全站微交互并存**：首屏 `Make ideas` / `in motion.` 逐字弹性入场后定格；其余组件提供一致手感的反馈（按钮内层弹性缩放与回缩、卡片浮起与详情遮罩弹出、文章行滑移与圆钮箭头、顶栏导航胶囊与下拉面板），首屏动效播放一次后定格，全站保持简洁的内容浏览体验。
 2. **原创视觉与排版**：文案与配色属于本站自身内容，参考外部作品的仅是运动曲线、错峰节奏与交互机制。
 3. **统一主题不打折动效**：浅色与深色主题共享同一套版式、Lottie 动画实例逻辑与交互曲线，只切换语义色变量。默认浅色，手动切换写入 `localStorage`（`steph-theme`）。
-4. **零静态闪屏与渐进增强**：`<head>` 内联脚本在首帧绘制前给 `<html>` 打上 `motion-ok`（非减弱动效）和 `hero-boot`（首页非减弱动效）；`main.css` 在 `html.hero-boot` 期间预隐藏顶栏、首屏标题区、副标题与 CTA（仅 `opacity: 0`，预留布局尺寸不产生 CLS）。`HeroJitter.vue` 在 Lottie `DOMLoaded` 后同一事件循环内启动播放并派发 `hero:intro-start` 撤掉 `hero-boot`，顶栏同步执行下滑入场，不存在“先显示完整静态页再重播”。禁用 JS 时内联脚本不执行、SSR 完整可读；`prefers-reduced-motion: reduce` 直接呈现终态且不播放首屏与滚动入场。
+4. **零静态闪屏与渐进增强**：`<head>` 内联脚本在首帧绘制前给 `<html>` 打上 `motion-ok`（非减弱动效）和 `hero-boot`（首页非减弱动效）；`main.css` 在 `html.hero-boot` 期间预隐藏顶栏、首屏标题区、副标题与 CTA（仅 `opacity: 0`，预留布局尺寸不产生 CLS）。`HeroIntro.vue` 在 Lottie `DOMLoaded` 后同一事件循环内启动播放并派发 `hero:intro-start` 撤掉 `hero-boot`，顶栏同步执行下滑入场，不存在“先显示完整静态页再重播”。禁用 JS 时内联脚本不执行、SSR 完整可读；`prefers-reduced-motion: reduce` 直接呈现终态且不播放首屏与滚动入场。
 
 ## 1.1 动效令牌与参数体系
 
@@ -17,7 +17,7 @@
   - `--ease-elastic`：`cubic-bezier(0.22, 0.73, 0.3, 1.39)`（用于媒体与卡片过渡）；
   - `--ease-out`：`cubic-bezier(0.25, 0.46, 0.45, 0.94)`（透明度平滑淡入）；
   - `--ease-expo`：`cubic-bezier(0.19, 1, 0.22, 1)`。
-- **JS 缓动与渲染（`plugins/motion.client.ts`）**：在客户端插件中向 GSAP 注册 `CustomEase`、`ScrollTrigger`，并提供同名 `linear(...)` 插值曲线（`jitterOvershoot` / `jitterSpring` / `jitterBackOut`）与 `lottie-web` SVG 渲染器实例。
+- **JS 缓动与渲染（`plugins/motion.client.ts`）**：在客户端插件中向 GSAP 注册 `CustomEase`、`ScrollTrigger`，并提供同名 `linear(...)` 插值曲线（`heroOvershoot` / `softSpring` / `softBackOut`）与 `lottie-web` SVG 渲染器实例。
 - **按钮双层胶囊结构**：公开页主按钮为外层 `<a class="btn-primary|btn-secondary">` + 内层 `<span class="btn-inner">`；hover 时外层不动、内层 `scale(1.05)`，`:active` 内层 `scale(0.9)`。写作台按钮不使用 `.btn-inner`，不受该规则影响。
 - **项目卡片悬停**：卡片整体上移 `-6px`（弹簧曲线）+ 柔阴影加深 + 封面媒体缩放 + 暗色毛玻璃遮罩淡入 + 居中「查看详情 ↗」胶囊弹出。
 - **文章列表行悬停**：`::before` 柔色圆角衬底淡入、标题右移并转强调色、右侧圆钮箭头缩放高亮。
@@ -47,10 +47,9 @@
 ## 3. 首页结构与首屏动画
 
 1. **顶部导航**：见 1.1 顶栏结构，深浅主题与内页完全一致。
-2. **首屏 Hero（`HeroJitter.vue`）**：
+2. **首屏 Hero（`HeroIntro.vue`）**：
    - 文案两行 `Make ideas` / `in motion.`，采用 Lottie 矢量动画（资源位于 `assets/animations/heroIntro.json`，派生封装于 `heroIntroAsset.ts`），包含逐字母缩放/位移入场与弹簧回弹；
    - 使用 GSAP timeline 驱动 playhead 至末帧后定格；监听 `document.documentElement.dataset.theme` 切换浅/深配色版本时，在独立 wrapper 中完成新实例首帧渲染（`goToAndStop(末帧)`）后再替换并销毁旧实例，避免销毁回调清空共享容器导致文字消失，切换主题不重新播放动画；
-   - Lottie 素材保留原工具导出的署名层。
    - 下方依次是胶囊灰副标题与主 CTA「Explore my work」（指向 `/projects`）及次级入口。
 3. **精选项目区（`#home-featured`）**：项目卡网格，滚动进入视口时由 `useScrollReveal` 触发错峰弹性入场。
 4. **最新文章区**：最新公开博客列表行（`PostRow`），滚动入场与悬停滑移微交互。

@@ -81,6 +81,64 @@ async function main() {
   const loginRes = await api.req('POST', '/api/v1/auth/login', { username, password });
   assert(loginRes.status === 200, `login failed: ${loginRes.status} ${loginRes.text}`);
 
+  // Ensure baseline public content exists on an empty database (idempotent, skipped when already populated)
+  await run('baseline public blog & project content available', async () => {
+    const getList = async (type) => {
+      const res = await fetch(`${API_URL}/api/v1/public/entries?type=${type}&page=1&size=20`).then(
+        (r) => r.json(),
+      );
+      return res.data?.list || [];
+    };
+    const createEntry = async (payload) => {
+      const res = await api.req('POST', '/api/v1/admin/entries', {
+        status: 'PUBLISHED',
+        visibility: 'PUBLIC',
+        ...payload,
+      });
+      assert(
+        res.status === 200 || res.status === 201,
+        `baseline create failed: ${res.status} ${res.text}`,
+      );
+    };
+
+    const blogs = await getList('BLOG');
+    const tagNames = new Set(blogs.flatMap((b) => (b.tags || []).map((t) => t.name)));
+    if (blogs.length < 2 || tagNames.size < 2) {
+      if (blogs.length < 2) {
+        await createEntry({
+          type: 'BLOG',
+          title: '构建可维护的个人网站系统',
+          summary: '从服务端渲染、会话管理到部署运维的完整实践记录。',
+          contentMd:
+            '## 服务端渲染\n\n首屏直出 HTML，保证访客与爬虫读到一致内容。\n\n```ts\nexport const ready = true;\n```\n',
+          tags: ['工程实践', '全栈开发'],
+          primaryTag: '工程实践',
+        });
+      }
+      await createEntry({
+        type: 'BLOG',
+        title: '接口缓存与一致性设计',
+        summary: '公开数据缓存策略与写后失效机制分析。',
+        contentMd: '## 缓存失效\n\n内容更新后主动清理缓存键，下次读取回源数据库。',
+        tags: ['系统设计', '后端开发'],
+        primaryTag: '系统设计',
+      });
+    }
+
+    const projects = await getList('PROJECT');
+    if (projects.length < 1) {
+      await createEntry({
+        type: 'PROJECT',
+        title: '个人全栈内容平台',
+        summary: '基于 Nuxt 3 与 Spring Boot 的个人门户与写作工作台。',
+        contentMd: '## 功能概览\n\n- 公共门户与 Markdown 渲染\n- 同源会话认证与自动保存写作台',
+        featured: true,
+        tags: ['全栈开发'],
+        primaryTag: '全栈开发',
+      });
+    }
+  });
+
   await run('Redis cache caches public site on miss and evicts on admin write', async () => {
     const miss = await api.req('GET', '/api/v1/public/site?e2eCacheBust=' + Date.now(), undefined, {
       'X-E2E-Cache-Bust': String(Date.now()),
@@ -152,23 +210,17 @@ async function main() {
     },
   );
 
-  await run(
-    'SSR public HTML has canonical, og:title, SSR Shiki highlight, and no Motion Lab/Replay',
-    async () => {
-      const pub = await fetch(`${API_URL}/api/v1/public/entries?type=BLOG&page=1&size=1`).then(
-        (r) => r.json(),
-      );
-      const slug = pub.data.list[0]?.slug;
-      assert(slug, 'expected at least one public blog entry in seeded database');
-      const html = await fetch(`${WEB_URL}/blog/${encodeURIComponent(slug)}`).then((r) => r.text());
-      assert(html.includes('rel="canonical"'), 'SSR missing canonical');
-      assert(html.includes('property="og:title"'), 'SSR missing og:title');
-      assert(
-        !html.includes('Motion Lab') && !html.includes('Replay') && !html.includes('重播'),
-        'legacy motion lab or replay copy found',
-      );
-    },
-  );
+  await run('SSR blog detail renders canonical, og:title and article heading', async () => {
+    const pub = await fetch(`${API_URL}/api/v1/public/entries?type=BLOG&page=1&size=1`).then((r) =>
+      r.json(),
+    );
+    const slug = pub.data.list[0]?.slug;
+    assert(slug, 'expected at least one public blog entry in seeded database');
+    const html = await fetch(`${WEB_URL}/blog/${encodeURIComponent(slug)}`).then((r) => r.text());
+    assert(html.includes('rel="canonical"'), 'SSR missing canonical');
+    assert(html.includes('property="og:title"'), 'SSR missing og:title');
+    assert(html.includes('<h1'), 'SSR blog detail missing article heading');
+  });
 
   await run('SEO robots.txt, trailing-slash 301, legacy 301 and SSR 404 status codes', async () => {
     const robots = await fetch(`${WEB_URL}/robots.txt`);

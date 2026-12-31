@@ -1,9 +1,9 @@
-# Steph 的个人全栈站点
+# Steph 个人网站
 
-一个自用、前后端分离但**同源单入口**的个人站点：访客浏览公共门户，作者在同一域名下验证身份后即可直接写作和管理，无需单独的后台站点或额外端口。
+一个前后端一体、**同源单入口**的个人站点：访客浏览公共门户，作者在同一域名下登录后即可直接写作和管理内容，无需单独的后台站点或额外端口。
 
-- 在线代码仓库：`https://github.com/Stph666/steph-site.git`
-- 旧版纯静态站历史快照保留在远端 Git tag **`astro-static-v1`**（`git checkout astro-static-v1` 可回看）。
+- 代码仓库：`https://github.com/Stph666/steph-site.git`
+- 早期纯静态版本保留在 Git tag `astro-static-v1`（`git checkout astro-static-v1` 可查看）。
 - 更细的模块边界见 `docs/ARCHITECTURE.md`，视觉与动效约束见 `docs/design-spec.md`。
 
 ---
@@ -39,9 +39,9 @@
 
 ---
 
-## 2. 统一后的使用体验
+## 2. 访客与作者的界面差异
 
-1. **访客视角**：打开 `/` 看到的公共页面、动效和排版与未合并前完全一致。顶栏导航只有公共栏目；页脚版权行末尾有一个极淡的小圆点，点击可进入 `/login`。
+1. **访客视角**：打开 `/` 看到的是干净的公共门户，顶栏导航只有公共栏目；页脚版权行末尾有一个小圆点，点击可进入 `/login`。
 2. **登录方式**：点击页脚小圆点，或直接访问 `/login`、`/admin`。未登录时 `/admin` 渲染居中的极简登录卡（同字体、同圆角、同底色，保留公共页脚）。
 3. **登录后的变化**：
    - 顶栏胶囊导航末尾多出一项「写作台」，样式与其他导航项一致；登录态由 Nuxt SSR 透传 Cookie 获取，刷新页面直接渲染「写作台」，不会先闪一下访客导航。
@@ -59,7 +59,7 @@
 - 本地 MySQL 服务（默认连接 `127.0.0.1:3306`）
 - Redis（若 `PATH` 中没有 `redis-server`，可通过 `REDIS_SERVER_PATH` 指定可执行文件路径；未找到时后端会降级为本地内存缓存/限流）
 
-工具路径只从环境变量、`.env` 或 `PATH` 读取，仓库代码中不包含任何本机绝对路径。
+`java`、Maven 与 Redis 的可执行文件路径通过 `JAVA21_HOME`、`MAVEN_HOME`、`REDIS_SERVER_PATH` 或 `PATH` 配置。
 
 ---
 
@@ -110,7 +110,7 @@
 
 ---
 
-## 6. 常用命令与验收测试
+## 6. 常用命令与测试
 
 ```bash
 npm run dev              # 启动隔离 Redis + Spring Boot + Nuxt SSR（单前端端口 3000）
@@ -122,15 +122,12 @@ npm test                 # packages/markdown 单元测试
 npm run test:backend     # 后端单元与数据库集成测试（连接独立测试库 steph_site_test）
 
 # 以下脚本需后端（8080）与 Nuxt（3000）已启动：
-npm run test:e2e           # 同源登录、SSR 写作台、私密隔离、SEO/301/404、键盘导航与标签筛选验收
-npm run test:motion        # 首屏 Lottie 动效、零静态闪屏、浅/深主题、减弱动效、无 JS 与移动端验收
-npm run test:interactions  # 滚动入场、悬停微交互、下拉面板与悬浮胶囊导航验收
+npm run test:e2e           # 同源登录、SSR 写作台、私密隔离、SEO/301/404、键盘导航与标签筛选测试
+npm run test:motion        # 首屏 Lottie 动效、首屏无闪屏、浅/深主题、减弱动效、无 JS 与移动端测试
+npm run test:interactions  # 滚动入场、悬停微交互、下拉面板与悬浮胶囊导航测试
 ```
 
-浏览器验收脚本默认使用本机 Edge（Windows）或 Playwright Chromium（macOS/Linux），可通过环境变量 `PLAYWRIGHT_CHANNEL`（如 `chrome`）或 `CHROME_PATH`（可执行文件路径）覆盖。
-
-```bash
-```
+浏览器测试默认使用本机 Edge（Windows）或 Playwright Chromium（macOS/Linux），可通过环境变量 `PLAYWRIGHT_CHANNEL`（如 `chrome`）或 `CHROME_PATH`（可执行文件路径）指定浏览器。
 
 ---
 
@@ -154,7 +151,7 @@ npm run test:interactions  # 滚动入场、悬停微交互、下拉面板与悬
    docker compose up -d
    ```
 
-Compose 包含 `mysql`、`redis`、`api`、`web`（Nuxt SSR）和 `gateway`（纯 Nginx 反向代理）五个服务：
+Compose 包含 `mysql`、`redis`、`backend`、`web`（Nuxt SSR）和 `gateway`（Nginx 反向代理）五个服务：
 
 - 公网流量进入 `gateway`（默认映射宿主机 `8088` 端口，`DOCKER_GATEWAY_PORT` 可改）。
 - Nginx 将 `/api/` 代理到 Spring Boot，将 `/uploads/` 直接指向共享媒体卷，其余所有路径（包括 `/`、`/admin`、`/login`、`/preview`）统一代理给 Nuxt `web` 服务。

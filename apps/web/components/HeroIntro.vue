@@ -368,7 +368,7 @@ function playLottieIntro(): Promise<boolean> {
             opacity: 1,
             y: 0,
             duration: 0.85,
-            ease: 'jitterOvershoot',
+            ease: 'heroOvershoot',
             immediateRender: true,
           },
           0.2,
@@ -381,7 +381,7 @@ function playLottieIntro(): Promise<boolean> {
             opacity: 1,
             y: 0,
             duration: 0.85,
-            ease: 'jitterOvershoot',
+            ease: 'heroOvershoot',
             immediateRender: true,
           },
           0.42,
@@ -394,7 +394,7 @@ function playLottieIntro(): Promise<boolean> {
             opacity: 1,
             y: 0,
             duration: 0.9,
-            ease: 'jitterOvershoot',
+            ease: 'heroOvershoot',
             immediateRender: true,
           },
           0.62,
@@ -475,7 +475,7 @@ function playNativeIntro() {
       opacity: 1,
       scale: 1,
       duration: 0.75,
-      ease: 'jitterOvershoot',
+      ease: 'heroOvershoot',
       stagger: { each: 0.028, from: 'start' },
     },
     0.06,
@@ -486,7 +486,7 @@ function playNativeIntro() {
       opacity: 1,
       scale: 1,
       duration: 0.75,
-      ease: 'jitterOvershoot',
+      ease: 'heroOvershoot',
       stagger: { each: 0.028, from: 'start' },
     },
     0.32,
@@ -495,19 +495,19 @@ function playNativeIntro() {
   tl.fromTo(
     tag,
     { scale: 0.8, opacity: 0, y: 12 },
-    { scale: 1, opacity: 1, y: 0, duration: 0.85, ease: 'jitterOvershoot' },
+    { scale: 1, opacity: 1, y: 0, duration: 0.85, ease: 'heroOvershoot' },
     0.2,
   );
   tl.fromTo(
     lead,
     { scale: 0.95, opacity: 0, y: 14 },
-    { scale: 1, opacity: 1, y: 0, duration: 0.85, ease: 'jitterOvershoot' },
+    { scale: 1, opacity: 1, y: 0, duration: 0.85, ease: 'heroOvershoot' },
     0.42,
   );
   tl.fromTo(
     btn,
     { scale: 0.72, opacity: 0, y: 20 },
-    { scale: 1, opacity: 1, y: 0, duration: 0.9, ease: 'jitterOvershoot' },
+    { scale: 1, opacity: 1, y: 0, duration: 0.9, ease: 'heroOvershoot' },
     0.62,
   );
 

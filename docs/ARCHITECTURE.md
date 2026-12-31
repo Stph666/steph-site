@@ -38,7 +38,7 @@
 - 后端 API 类型集中在 `apps/web/admin/types.ts`，`PageResult<T>`、`EntrySummary`、`EntryDetail`、`UserView` 与后端 DTO 对齐。
 - 会话、统计与 Toast 使用 Nuxt `useState`（见 `admin/stores/session.ts`、`admin/stores/toast.ts`），在服务端**按请求隔离**，不会像模块级 `reactive` 单例那样在 SSR 下跨用户串数据。
 - `app.vue` 顶层 `await session.fetchMe()`：服务端读取请求 `cookie` 头直调后端 `/api/v1/auth/me` 并写入 `useState('auth-user')`；Nuxt 将 `useState` 序列化进水合 payload，客户端首屏复用同一份状态，因此：
-  - 未登录访客 SSR HTML 与原版公共站完全一致；
+  - 未登录访客的 SSR HTML 只包含公共门户内容，不包含写作台入口与管理操作按钮；
   - 已登录作者刷新 `/admin` 或任意公共页时，SSR HTML 即包含「写作台」，无访客态闪烁；
   - 浏览器端通过 Axios 请求 `/api/v1/auth/login`、`logout`、`csrf` 等 `/auth/` 路径时不触发全局 401 弹窗。
 
@@ -91,6 +91,6 @@ CodeMirror 6 通过 `defineAsyncComponent` + `<ClientOnly>` 只在客户端加�
 
 ## 8. 隐私与 Git 边界
 
-- `.env`、`.env.*`（显式白名单豁免 `.env.example` 与 `.env.docker.example`）不入库；本机工具路径写在本地 `.env`，代码只读取环境变量或 `PATH`。
-- 迁移私密草稿的本地备份写入 `local-backup/`（gitignore）；测试或验收创建的临时条目在 E2E 结束时通过回收站与彻底删除接口清理干净。
-- 开发日志、构建产物、QA 截图、原型目录 `prototype/`、个人参考文档均通过 `.gitignore` 排除。
+- `.env`、`.env.*`（保留示例文件 `.env.example` 与 `.env.docker.example`）不入库；本机工具路径写在本地 `.env`，代码只读取环境变量或 `PATH`。
+- 内容导入前的本地备份写入 `local-backup/`；端到端测试创建的临时条目在测试结束时通过回收站与彻底删除接口清理干净。
+- 开发日志、构建产物、测试截图与本地参考文档均通过 `.gitignore` 排除。

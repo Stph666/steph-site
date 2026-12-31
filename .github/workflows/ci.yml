@@ -12,7 +12,7 @@ jobs:
   backend-test:
     name: Backend unit & MySQL/Redis tests
     runs-on: ubuntu-latest
-    timeout: 30
+    timeout-minutes: 30
     services:
       mysql:
         image: mysql:9.4
@@ -30,14 +30,22 @@ jobs:
         image: redis:7.4
         ports:
           - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
     env:
       JAVA_TOOL_OPTIONS: -Xmx2g
-      SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/steph_site_test?useUnicode=true&characterEncoding=utf8&connectionTimeZone=Asia/Shanghai
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root-ci-password
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: '3306'
+      MYSQL_DATABASE: steph_site_test
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root-ci-password
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: '6379'
       REDIS_PASSWORD: ''
-      TEST_MYSQL_PASSWORD: root-ci-password
-      TEST_REDIS_PASSWORD: ''
+      RUN_DB_TESTS: 'true'
       ADMIN_INITIAL_PASSWORD: ci-only-admin-password-123
       APP_PREVIEW_SECRET: ci-only-preview-secret-0123456789abcdef
     steps:
@@ -46,17 +54,22 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Run Flyway schema + backend tests against MySQL & Redis
-        run: mvn -B test
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-maven-
+      - name: Run backend unit and integration tests
         working-directory: backend
+        run: mvn -B -ntp test
 
   frontend-check:
     name: Web and shared markdown check
     runs-on: ubuntu-latest
-    timeout: 30
+    timeout-minutes: 30
     env:
       NODE_OPTIONS: --max-old-space-size=3072
-      NODEJS_ORG_MIRROR: https://nodejs.org/dist
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,9 +90,9 @@ jobs:
         run: npm run build
 
   e2e-smoke:
-    name: Full-stack E2E & hero motion check
+    name: Full-stack E2E & motion checks
     runs-on: ubuntu-latest
-    timeout: 40
+    timeout-minutes: 40
     needs: [backend-test, frontend-check]
     services:
       mysql:
@@ -98,6 +111,11 @@ jobs:
         image: redis:7.4
         ports:
           - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
     env:
       JAVA_TOOL_OPTIONS: -Xmx2g
       MYSQL_HOST: 127.0.0.1
@@ -137,35 +155,47 @@ jobs:
       - name: Install Chromium for Playwright
         run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - name: Build backend
-        run: mvn -B -DskipTests package
         working-directory: backend
+        run: mvn -B -ntp -DskipTests package
       - name: Build web and shared markdown
         run: npm run build
       - name: Start Spring Boot backend
+        working-directory: backend
         run: |
-          nohup java -jar target/site-backend-0.0.1-SNAPSHOT.jar > /tmp/backend.log 2>&1 &
+          RUNNER_TRACKING_ID="" nohup java -jar target/steph-backend-*.jar > /tmp/backend.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:8080/api/v1/public/site > /dev/null; then exit 0; fi
+            if curl -sf http://127.0.0.1:8080/api/v1/public/site > /dev/null; then
+              echo "Backend is up"
+              exit 0
+            fi
             sleep 2
           done
           cat /tmp/backend.log
           exit 1
-        working-directory: backend
       - name: Start Nuxt server
         run: |
-          nohup node apps/web/.output/server/index.mjs > /tmp/nuxt.log 2>&1 &
+          RUNNER_TRACKING_ID="" nohup node apps/web/.output/server/index.mjs > /tmp/nuxt.log 2>&1 &
           for i in $(seq 1 45); do
-            if curl -sf http://127.0.0.1:3000/api/v1/public/site > /dev/null; then exit 0; fi
+            if curl -sf http://127.0.0.1:3000/api/v1/public/site > /dev/null; then
+              echo "Nuxt server is up"
+              exit 0
+            fi
             sleep 2
           done
           cat /tmp/nuxt.log
+          cat /tmp/backend.log
           exit 1
-      - name: Run API + SSR + unified workbench E2E smoke
+      - name: Run E2E smoke suite
         run: node scripts/e2e-smoke.mjs
       - name: Run hero motion verification
         run: node scripts/verify-motion.mjs
-      - name: Run scroll, hover and header interaction verification
+      - name: Run scroll, hover and header interaction checks
         run: node scripts/verify-interactions.mjs
+      - name: Show server logs on failure
+        if: failure()
+        run: |
+          echo "=== backend.log ===" && cat /tmp/backend.log || true
+          echo "=== nuxt.log ===" && cat /tmp/nuxt.log || true
       - name: Upload QA artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -175,3 +205,4 @@ jobs:
             /tmp/backend.log
             /tmp/nuxt.log
             artifacts/qa
+          if-no-files-found: warn

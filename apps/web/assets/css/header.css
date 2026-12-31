@@ -230,7 +230,7 @@
 .nav-link.on {
   font-weight: 700;
 }
-/* Jitter rule: non-hovered items dim to 0.35 opacity */
+/* Dim non-hovered nav items while another item is hovered */
 .site-header.has-submenu .nav-link-wrap:not(.is-hovered) .nav-link,
 .site-header.any-link-hovered .nav-link-wrap:not(.is-hovered) .nav-link {
   opacity: 0.35;
@@ -494,7 +494,7 @@ html[data-theme='dark'] .burger-btn {
   opacity: 0.72;
 }
 
-/* Jitter .sublink dual-arrow micro-interaction */
+/* Sub-link dual-arrow slide on hover */
 .sublink {
   position: relative;
   display: inline-flex;

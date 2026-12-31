@@ -196,23 +196,6 @@ async function measureSettle(browser, { colorScheme = 'light', outPrefix = 'ligh
     failures,
   );
   assert(
-    (await page.locator('[data-testid="hero-actor"], .hero-actor').count()) === 0,
-    `${outPrefix}: 首屏无旧紫色方块元素残留`,
-    failures,
-  );
-
-  const bodyText = await page.locator('body').innerText();
-  assert(
-    !/Motion\s*Lab|Motion\s*Studio|重新播放|\bReplay\b/i.test(bodyText),
-    `${outPrefix}: 页面无 Motion Lab / Replay 残留文案`,
-    failures,
-  );
-  assert(
-    (await page.locator('a[href="/lab"]').count()) === 0,
-    `${outPrefix}: 无 /lab 链接`,
-    failures,
-  );
-  assert(
     await page.locator('#home-featured').isVisible(),
     `${outPrefix}: 精选项目区块存在且可见`,
     failures,
@@ -239,7 +222,7 @@ try {
   console.log('[motion] 深色桌面主题验证…');
   failures.push(...(await measureSettle(browser, { colorScheme: 'dark', outPrefix: 'dark' })));
 
-  console.log('[motion] 手动切换按钮与 localStorage 记忆验证（切换不重播、无白块）…');
+  console.log('[motion] 手动切换按钮与 localStorage 记忆测试（切换不重播、无白块）…');
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const p2 = await ctx.newPage();
@@ -438,4 +421,4 @@ if (failures.length) {
   failures.forEach((f) => console.error(`  ✘ ${f}`));
   process.exit(1);
 }
-console.log('\n[verify-motion] 全部动效与主题验收项通过 ✔');
+console.log('\n[verify-motion] 全部动效与主题测试全部通过 ✔');

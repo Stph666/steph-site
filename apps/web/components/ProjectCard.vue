@@ -156,7 +156,7 @@ const subLine = computed(() => {
 <style scoped>
 .project-card {
   position: relative;
-  background: var(--jitter-card-bg, #f2f1f3);
+  background: var(--card-bg-soft, #f2f1f3);
   border: 0;
   border-radius: 32px;
   padding: 26px 26px 24px;
@@ -176,7 +176,7 @@ const subLine = computed(() => {
 @media (hover: hover) {
   .project-card:hover {
     transform: translateY(-6px);
-    background: var(--jitter-card-bg-hover, #eeedf1);
+    background: var(--card-bg-soft-hover, #eeedf1);
   }
 }
 

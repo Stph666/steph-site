@@ -1,6 +1,6 @@
 <template>
   <div>
-    <HeroJitter />
+    <HeroIntro />
 
     <section id="home-featured" class="section featured-section" aria-labelledby="featured-heading">
       <div class="page-shell section-head">
@@ -85,7 +85,7 @@ useSiteSeo({
   }
 }
 
-/* Jitter section-centered-header rhythm: grey pill + big display heading + calm subtitle */
+/* Section header rhythm: pill badge, display heading and subtitle */
 .section-head {
   display: flex;
   flex-direction: column;

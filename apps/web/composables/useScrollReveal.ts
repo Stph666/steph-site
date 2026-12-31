@@ -1,7 +1,7 @@
 import type gsap from 'gsap';
 
 /**
- * Global scroll-triggered entrance system (GSAP-driven with Jitter easing curves).
+ * Global scroll-triggered entrance animations driven by GSAP.
  *
  * Contracts preserved:
  * - Only active on `html.motion-ok`, non-reduced-motion, non-admin/preview routes.
@@ -186,7 +186,7 @@ export function useScrollReveal() {
             : variant === 'row'
               ? 0.72
               : 0.82;
-    const ease = variant === 'row' || variant === 'prose' ? 'expo.out' : 'jitterOvershoot';
+    const ease = variant === 'row' || variant === 'prose' ? 'expo.out' : 'heroOvershoot';
     return {
       opacity: 1,
       y: 0,

@@ -12,15 +12,15 @@ function isRecord(value: unknown): value is JsonRecord {
 function buildDarkVariant(base: JsonRecord): LottieAnimationData {
   const clone: JsonRecord = JSON.parse(JSON.stringify(base));
 
-  // Hide the solid white background shape layer exported by the free Lottie preset
-  // so the dark page background shows through cleanly. Watermark layers are untouched.
+  // Hide the solid background shape layer so the dark page background shows through
+  // instead of covering it with the exported solid fill.
   for (const layer of clone.layers || []) {
     if (isRecord(layer) && layer.ty === 4 && isRecord(layer.ks)) {
       layer.ks.o = { a: 0, k: 0 };
     }
   }
 
-  // Recolor only 3-channel dark grey text fills (letters); watermark fills are 4-channel RGBA.
+  // Recolor dark grey glyph fills (3-channel RGB) for dark theme.
   function recolor(node: unknown) {
     if (Array.isArray(node)) {
       for (const item of node) recolor(item);
@@ -66,10 +66,10 @@ const timing = computeEndFrame(heroIntroJson as unknown as JsonRecord);
 export const heroIntroLottieLight: LottieAnimationData = heroIntroJson as unknown as LottieAnimationData;
 export const heroIntroLottieDark: LottieAnimationData = buildDarkVariant(heroIntroJson as unknown as JsonRecord);
 
-// Last animated frame and intro length in seconds (60fps Jitter Grow in preset timing).
+// Last animated frame and intro duration in seconds.
 export const heroIntroLottieLastFrame = timing.lastFrame;
 export const heroIntroLottieDurationSec = timing.durationSec;
-// Jitter artboard aspect ratio (width / height).
+// Animation canvas aspect ratio (width / height).
 export const heroIntroLottieAspect = `${heroIntroJson.w} / ${heroIntroJson.h}`;
 // Artboard width in multiples of the 132px source font size (780 / 132 = 5.909).
 export const heroIntroArtboardWidthEm = (heroIntroJson.w / 132).toFixed(4);
