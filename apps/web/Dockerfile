@@ -9,6 +9,8 @@ RUN npm ci --no-audit --no-fund
 
 FROM node:22-alpine AS build
 WORKDIR /app
+ARG NUXT_API_INTERNAL=http://backend:8080
+ENV NUXT_API_INTERNAL=$NUXT_API_INTERNAL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build:markdown && node scripts/run-web-build.mjs
