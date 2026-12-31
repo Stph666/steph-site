@@ -85,9 +85,9 @@ useSiteSeo({
   width: 100%;
 }
 .workbench-outer {
-  max-width: 1120px;
+  max-width: 1320px;
   margin: 12px auto 0;
-  padding: 0 24px 14px;
+  padding: 104px 24px 18px;
 }
 .workbench-shell {
   display: flex;
@@ -120,11 +120,11 @@ useSiteSeo({
   display: none;
 }
 .login-page-wrap {
-  min-height: calc(100dvh - 260px);
+  min-height: calc(100dvh - 120px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 64px 20px 56px;
+  padding: 132px 20px 56px;
 }
 .session-modal-mask {
   position: fixed;

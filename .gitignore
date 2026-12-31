@@ -10,21 +10,20 @@ target/
 # Backend local runtime data (uploads, redis dev data, logs)
 backend/data/
 
-# Local private notes & backups (never commit to a public repository)
+# Local private reference notes and working directories (never commit)
 /local-backup/
 /private-notes/
-private-*.md
+*.local.md
+/docs/*.local.md
+/docs/HANDOFF.md
+/docs/refs.md
+/docs/research/
+/prototype/
 
 # Local visual QA & evidence artifacts
 artifacts/
 *.log
 *preview*.gif
-
-# Local handoff notes, raw research files & throwaway prototype
-/docs/HANDOFF.md
-/docs/refs.md
-/docs/research/
-/prototype/
 
 # AI coding assistants & agent tool files
 .claude/

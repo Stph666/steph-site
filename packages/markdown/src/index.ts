@@ -111,7 +111,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
     h5: ['id'],
     h6: ['id'],
     a: ['href', 'title', 'target', 'rel'],
-    img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+    img: ['src', 'alt', 'title', 'width', 'height', 'loading', 'decoding'],
     code: ['class'],
     pre: ['class'],
     span: ['class', 'style'],
@@ -169,6 +169,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
         src,
         alt: attribs.alt || '',
         loading: 'lazy',
+        decoding: 'async',
       };
       if (attribs.title) clean.title = attribs.title;
       if (attribs.width && /^\d+$/.test(attribs.width)) clean.width = attribs.width;

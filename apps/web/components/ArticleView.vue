@@ -18,8 +18,10 @@
         <span v-if="currentEntry.type === 'PROJECT' && currentEntry.updatedAt"
           >· 最近更新 {{ formatDate(currentEntry.updatedAt) }}</span
         >
-        <span aria-hidden="true">·</span>
-        <span>{{ readingMinutes }} 分钟阅读</span>
+        <template v-if="readingMinutes > 0">
+          <span aria-hidden="true">·</span>
+          <span>{{ readingMinutes }} 分钟阅读</span>
+        </template>
         <span v-if="kindLabel" class="kind-badge">{{ kindLabel }}</span>
         <span v-if="currentEntry.visibility === 'PRIVATE'" class="kind-badge">私密</span>
       </div>
@@ -48,7 +50,7 @@
         <NuxtLink
           v-for="t in currentEntry.tags"
           :key="t.id"
-          :to="`/blog?tag=${encodeURIComponent(t.slug)}`"
+          :to="`${backTo}?tag=${encodeURIComponent(t.slug)}`"
           class="tag-pill"
           >#{{ t.name }}</NuxtLink
         >
@@ -58,6 +60,7 @@
         :src="currentEntry.coverUrl"
         :alt="currentEntry.title"
         class="cover-img"
+        decoding="async"
       />
     </header>
 
@@ -201,38 +204,40 @@ const siteUrl = String(useRuntimeConfig().public.siteUrl || 'http://localhost:30
   /\/+$/,
   '',
 );
-useSiteSeo({
-  title: currentEntry.value.title,
-  description: currentEntry.value.summary || undefined,
-  path: route.path,
-  image: currentEntry.value.coverUrl,
-  type: props.typeSegment === 'blog' || props.typeSegment === 'project' ? 'article' : 'website',
-  jsonLd:
-    props.typeSegment === 'blog'
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'BlogPosting',
-          headline: currentEntry.value.title,
-          description: currentEntry.value.summary,
-          datePublished: currentEntry.value.publishedAt || currentEntry.value.createdAt,
-          dateModified: currentEntry.value.updatedAt,
-          mainEntityOfPage: `${siteUrl}${route.path}`,
-          image: currentEntry.value.coverUrl
-            ? currentEntry.value.coverUrl.startsWith('http')
-              ? currentEntry.value.coverUrl
-              : `${siteUrl}${currentEntry.value.coverUrl}`
-            : undefined,
-          author: { '@type': 'Person', name: 'Steph' },
-        }
-      : undefined,
-});
+useSiteSeo(
+  computed(() => ({
+    title: currentEntry.value.title,
+    description: currentEntry.value.summary || undefined,
+    path: route.path,
+    image: currentEntry.value.coverUrl,
+    type: props.typeSegment === 'blog' || props.typeSegment === 'project' ? 'article' : 'website',
+    jsonLd:
+      props.typeSegment === 'blog'
+        ? {
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            headline: currentEntry.value.title,
+            description: currentEntry.value.summary,
+            datePublished: currentEntry.value.publishedAt || currentEntry.value.createdAt,
+            dateModified: currentEntry.value.updatedAt,
+            mainEntityOfPage: `${siteUrl}${route.path}`,
+            image: currentEntry.value.coverUrl
+              ? currentEntry.value.coverUrl.startsWith('http')
+                ? currentEntry.value.coverUrl
+                : `${siteUrl}${currentEntry.value.coverUrl}`
+              : undefined,
+            author: { '@type': 'Person', name: 'Steph' },
+          }
+        : undefined,
+  })),
+);
 </script>
 
 <style scoped>
 .article-shell {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 44px 24px 36px;
+  padding: 140px 24px 40px;
 }
 .article-head {
   max-width: 760px;

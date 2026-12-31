@@ -39,10 +39,10 @@ useSiteSeo({
 
 <style scoped>
 .login-wrap {
-  min-height: calc(100dvh - 260px);
+  min-height: calc(100dvh - 120px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 64px 20px 56px;
+  padding: 132px 20px 56px;
 }
 </style>

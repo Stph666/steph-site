@@ -49,6 +49,10 @@ export default defineNuxtConfig({
         '@codemirror/lang-markdown',
         '@codemirror/language',
         '@lezer/highlight',
+        'gsap',
+        'gsap/CustomEase',
+        'gsap/ScrollTrigger',
+        'lottie-web/build/player/lottie_svg',
       ],
     },
   },
@@ -104,7 +108,7 @@ export default defineNuxtConfig({
         {
           type: 'text/javascript',
           innerHTML:
-            "(function(){try{var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduce){document.documentElement.classList.add('motion-ok');if(window.location.pathname==='/'){document.documentElement.classList.add('hero-pre');}}}catch(e){}})();",
+            "(function(){try{var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduce){document.documentElement.classList.add('motion-ok');if(window.location.pathname==='/'){document.documentElement.classList.add('hero-boot');}}}catch(e){}})();",
         },
       ],
     },

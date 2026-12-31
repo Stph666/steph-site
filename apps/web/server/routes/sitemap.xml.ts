@@ -8,7 +8,11 @@ interface SitemapEntry {
 }
 
 function escXml(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 export default defineEventHandler(async (event) => {
@@ -19,11 +23,16 @@ export default defineEventHandler(async (event) => {
   const collected: SitemapEntry[] = [];
   try {
     for (let page = 1; page <= 10; page++) {
-      const res = await $fetch<{ data: { list: SitemapEntry[]; total: number } }>(`${apiBase}/entries`, {
-        params: { page, size: 100 },
-        timeout: 3000,
-      });
-      const items = (res.data?.list || []).filter((e) => e.status === 'PUBLISHED' && e.visibility === 'PUBLIC');
+      const res = await $fetch<{ data: { list: SitemapEntry[]; total: number } }>(
+        `${apiBase}/entries`,
+        {
+          params: { page, size: 100 },
+          timeout: 3000,
+        },
+      );
+      const items = (res.data?.list || []).filter(
+        (e) => e.status === 'PUBLISHED' && e.visibility === 'PUBLIC',
+      );
       collected.push(...items);
       if (!res.data || collected.length >= res.data.total || items.length === 0) break;
     }

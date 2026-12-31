@@ -1,27 +1,47 @@
 <template>
   <div>
-    <HeroJitter :lead="settings.heroLead" :sub="settings.heroSub" />
+    <HeroJitter />
 
-    <section id="home-featured" class="section page-shell" aria-labelledby="featured-heading">
-      <div class="sec-head">
-        <h2 id="featured-heading"><small>SELECTED WORK</small>精选项目</h2>
-        <NuxtLink to="/projects" class="more">查看全部项目 <span class="more-arrow">→</span></NuxtLink>
+    <section id="home-featured" class="section featured-section" aria-labelledby="featured-heading">
+      <div class="page-shell section-head">
+        <span class="sec-tag tag-pill" data-rv-skip-tag>Selected work</span>
+        <h2 id="featured-heading" class="sec-main-title">精选项目</h2>
+        <p class="sec-subtitle">
+          从视觉检测、知识库智能体到自动驾驶仿真，把做过的系统完整拆开讲清楚。
+        </p>
       </div>
-      <div v-if="projects.length" class="proj-grid">
-        <ProjectCard v-for="p in projects" :key="p.id" :project="p" />
+
+      <div class="page-shell showcase-wrap">
+        <div v-if="projects.length" class="proj-grid" :class="'count-' + projects.length">
+          <ProjectCard v-for="p in projects" :key="p.id" :project="p" />
+        </div>
+        <div v-else class="empty-state">项目还在整理中，稍后再来看看。</div>
+        <div v-if="projects.length" class="section-more-row">
+          <NuxtLink to="/projects" class="sec-more-pill">
+            <span class="sublink">查看全部项目</span>
+          </NuxtLink>
+        </div>
       </div>
-      <div v-else class="empty-state">项目还在整理中，稍后再来看看。</div>
     </section>
 
-    <section id="home-latest" class="section posts page-shell" aria-labelledby="latest-heading">
-      <div class="sec-head">
-        <h2 id="latest-heading"><small>LATEST WRITING</small>最新文章</h2>
-        <NuxtLink to="/blog" class="more">进入技术博客 <span class="more-arrow">→</span></NuxtLink>
+    <section id="home-latest" class="section latest-section" aria-labelledby="latest-heading">
+      <div class="page-shell section-head">
+        <span class="sec-tag tag-pill">Latest writing</span>
+        <h2 id="latest-heading" class="sec-main-title">最新文章</h2>
+        <p class="sec-subtitle">工程实践里的具体问题、设计取舍与踩坑记录。</p>
       </div>
-      <div v-if="posts.length" class="posts-list">
-        <PostRow v-for="post in posts" :key="post.id" :post="post" />
+
+      <div class="posts-container">
+        <div v-if="posts.length" class="posts-list">
+          <PostRow v-for="post in posts" :key="post.id" :post="post" />
+        </div>
+        <div v-else class="empty-state">第一篇文章正在酝酿中。</div>
+        <div v-if="posts.length" class="section-more-row">
+          <NuxtLink to="/blog" class="sec-more-pill">
+            <span class="sublink">进入技术博客</span>
+          </NuxtLink>
+        </div>
       </div>
-      <div v-else class="empty-state">第一篇文章正在酝酿中。</div>
     </section>
   </div>
 </template>
@@ -36,7 +56,7 @@ const { data: home } = await useAsyncData('home-payload', async () => {
   }
 });
 
-const projects = computed(() => (home.value?.featuredProjects || []).slice(0, 2));
+const projects = computed(() => (home.value?.featuredProjects || []).slice(0, 4));
 const posts = computed(() => (home.value?.latestPosts || []).slice(0, 6));
 
 useSiteSeo({
@@ -48,65 +68,146 @@ useSiteSeo({
 
 <style scoped>
 .section {
-  padding-top: 22px;
-  padding-bottom: 16px;
+  position: relative;
 }
-.sec-head {
+.featured-section {
+  padding: 96px 0 56px;
+}
+.latest-section {
+  padding: 96px 0 80px;
+}
+@media (min-width: 1025px) {
+  .featured-section {
+    padding: 128px 0 72px;
+  }
+  .latest-section {
+    padding: 128px 0 96px;
+  }
+}
+
+/* Jitter section-centered-header rhythm: grey pill + big display heading + calm subtitle */
+.section-head {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: 20px;
-  gap: 12px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 52px;
+  gap: 0;
 }
-.sec-head h2 {
-  margin: 0;
+@media (min-width: 1025px) {
+  .section-head {
+    margin-bottom: 68px;
+  }
+}
+.sec-tag {
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 7px 18px;
+  border-radius: 40px;
+  letter-spacing: -0.01em;
+  margin-bottom: 24px;
+}
+.sec-main-title {
+  margin: 0 0 18px;
   font-family: 'Inter Tight Variable', 'Inter Variable', 'PingFang SC', sans-serif;
-  font-size: 23px;
-  font-weight: 760;
-  letter-spacing: -0.025em;
+  font-size: clamp(36px, 5vw, 48px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  color: var(--ink);
 }
-.sec-head h2 small {
-  display: block;
-  font-size: 11px;
-  color: var(--soft);
-  letter-spacing: 0.12em;
-  margin-bottom: 6px;
-  font-weight: 700;
+@media (min-width: 1025px) {
+  .sec-main-title {
+    font-size: 60px;
+  }
 }
-.more {
-  font-size: 13px;
-  color: var(--accent-deep);
-  font-weight: 650;
-  padding-bottom: 2px;
+@media (min-width: 1441px) {
+  .sec-main-title {
+    font-size: 72px;
+  }
+}
+.sec-subtitle {
+  margin: 0 0 26px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 560px;
+}
+.sec-more-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  transition: transform 0.45s var(--ease-spring), color 0.2s var(--ease-out);
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    transform 0.6s var(--ease-overshoot),
+    background-color 0.25s ease;
 }
-.more:hover {
-  transform: translateX(2px);
+.sec-more-pill:hover {
+  transform: scale(1.05);
+  background: var(--accent-soft);
 }
-.more-arrow {
-  display: inline-block;
-  transition: transform 0.45s var(--ease-spring);
+.sublink {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
 }
-.more:hover .more-arrow {
-  transform: translateX(5px);
+.sublink::after {
+  content: '→';
+  margin-left: 6px;
+  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.sec-more-pill:hover .sublink::after {
+  transform: translateX(4px);
+}
+
+.section-more-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+}
+@media (min-width: 1025px) {
+  .section-more-row {
+    margin-top: 52px;
+  }
 }
 .proj-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
 }
-.posts {
-  margin-top: 12px;
+@media (min-width: 1025px) {
+  .proj-grid.count-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1441px) {
+  .proj-grid {
+    gap: 36px;
+  }
+}
+.posts-container {
+  width: calc(100% - 40px);
+  max-width: 960px;
+  margin: 0 auto;
 }
 .posts-list {
   border-top: 1px solid var(--border);
 }
-@media (max-width: 760px) {
-  .proj-grid {
+@media (max-width: 860px) {
+  .proj-grid,
+  .proj-grid.count-3 {
     grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .posts-container {
+    width: calc(100% - 32px);
   }
 }
 </style>

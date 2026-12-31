@@ -39,9 +39,9 @@ const year = new Date().getFullYear();
 
 <style scoped>
 .site-footer {
-  max-width: 1120px;
-  margin: 36px auto 0;
-  padding: 22px 24px 30px;
+  max-width: 1280px;
+  margin: 48px auto 0;
+  padding: 28px 24px 36px;
   border-top: 1px solid var(--border);
 }
 .footer-inner {

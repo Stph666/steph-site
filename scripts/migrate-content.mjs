@@ -3,7 +3,9 @@ import path from 'node:path';
 import { ROOT_DIR, getBaseEnv } from './lib/env.mjs';
 
 const env = getBaseEnv();
-const API_BASE = (process.env.API_BASE || `http://127.0.0.1:${env.BACKEND_PORT || 8080}/api/v1`).replace(/\/+$/, '');
+const API_BASE = (
+  process.env.API_BASE || `http://127.0.0.1:${env.BACKEND_PORT || 8080}/api/v1`
+).replace(/\/+$/, '');
 const SRC_DIR = process.argv.includes('--src')
   ? path.resolve(process.argv[process.argv.indexOf('--src') + 1])
   : path.join(ROOT_DIR, 'src', 'content');
@@ -11,11 +13,14 @@ const SRC_DIR = process.argv.includes('--src')
 let cookies = new Map();
 
 function cookieHeader() {
-  return Array.from(cookies.entries()).map(([k, v]) => `${k}=${v}`).join('; ');
+  return Array.from(cookies.entries())
+    .map(([k, v]) => `${k}=${v}`)
+    .join('; ');
 }
 
 function storeCookies(res) {
-  const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  const setCookies =
+    typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
   for (const line of setCookies) {
     const first = line.split(';')[0];
     const eq = first.indexOf('=');
@@ -39,10 +44,17 @@ async function request(method, pathAndQuery, body) {
 }
 
 function deriveNoteTitle(body) {
-  const plain = (body || '')
-    .split(/\r?\n/)
-    .map((s) => s.replace(/^#+\s*/, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`~]/g, '').trim())
-    .find(Boolean) || '';
+  const plain =
+    (body || '')
+      .split(/\r?\n/)
+      .map((s) =>
+        s
+          .replace(/^#+\s*/, '')
+          .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+          .replace(/[*_`~]/g, '')
+          .trim(),
+      )
+      .find(Boolean) || '';
   if (!plain) return '未命名随笔';
   const firstSentence = plain.split(/[。！？]/)[0] || plain;
   return firstSentence.length > 26 ? firstSentence.slice(0, 26) + '…' : firstSentence;
@@ -50,7 +62,8 @@ function deriveNoteTitle(body) {
 
 function unquote(s) {
   const t = s.trim();
-  if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"'))) return t.slice(1, -1);
+  if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"')))
+    return t.slice(1, -1);
   return t;
 }
 
@@ -66,7 +79,10 @@ function parseFrontmatter(raw) {
     if (val.startsWith('[') && val.endsWith(']')) {
       const inner = val.slice(1, -1).trim();
       data[key] = inner
-        ? inner.split(',').map((part) => unquote(part.trim())).filter(Boolean)
+        ? inner
+            .split(',')
+            .map((part) => unquote(part.trim()))
+            .filter(Boolean)
         : [];
     } else {
       data[key] = unquote(val);
@@ -79,7 +95,10 @@ async function existingSlugs(type) {
   const slugs = new Set();
   let page = 1;
   while (true) {
-    const { json } = await request('GET', `/admin/entries?type=${type}&status=ALL&visibility=ALL&size=100&page=${page}`);
+    const { json } = await request(
+      'GET',
+      `/admin/entries?type=${type}&status=ALL&visibility=ALL&size=100&page=${page}`,
+    );
     const list = json?.data?.list || [];
     list.forEach((item) => slugs.add(item.slug));
     if (list.length < 100) break;
@@ -98,7 +117,10 @@ async function main() {
   const password = env.ADMIN_INITIAL_PASSWORD;
   if (!password) throw new Error('.env 缺少 ADMIN_INITIAL_PASSWORD');
   const login = await request('POST', '/auth/login', { username, password });
-  if (login.status !== 200) throw new Error(`登录后端失败: ${login.status} ${login.json?.message || ''}（请确认后端已启动且 .env 初始密码正确）`);
+  if (login.status !== 200)
+    throw new Error(
+      `登录后端失败: ${login.status} ${login.json?.message || ''}（请确认后端已启动且 .env 初始密码正确）`,
+    );
   await request('GET', '/auth/csrf');
 
   const collections = [
@@ -114,12 +136,17 @@ async function main() {
     const dir = path.join(SRC_DIR, col.dir);
     if (!fs.existsSync(dir)) continue;
     const slugs = await existingSlugs(col.type);
-    const files = fs.readdirSync(dir)
+    const files = fs
+      .readdirSync(dir)
       .filter((f) => f.endsWith('.md'))
       .map((f) => ({ file: f, slug: f.replace(/\.md$/i, '') }))
       .map((entry) => ({ ...entry, raw: fs.readFileSync(path.join(dir, entry.file), 'utf8') }))
       .map((entry) => ({ ...entry, parsed: parseFrontmatter(entry.raw) }))
-      .sort((a, b) => String(a.parsed.data.publishedAt || '').localeCompare(String(b.parsed.data.publishedAt || '')));
+      .sort((a, b) =>
+        String(a.parsed.data.publishedAt || '').localeCompare(
+          String(b.parsed.data.publishedAt || ''),
+        ),
+      );
 
     for (const { slug, parsed } of files) {
       if (slugs.has(slug)) {
@@ -128,7 +155,10 @@ async function main() {
       }
       const fm = parsed.data;
       const tags = Array.isArray(fm.tags) ? [...fm.tags] : [];
-      if (fm.category && !tags.some((t) => String(t).toLowerCase() === String(fm.category).toLowerCase())) {
+      if (
+        fm.category &&
+        !tags.some((t) => String(t).toLowerCase() === String(fm.category).toLowerCase())
+      ) {
         tags.unshift(String(fm.category));
       }
       const isPrivate = String(fm.visibility || 'public').toLowerCase() === 'private';
@@ -146,7 +176,7 @@ async function main() {
         repoUrl: fm.repoUrl || fm.repo || '',
         fragmentKind: col.type === 'FRAGMENT' ? (fm.kind === 'essay' ? 'essay' : 'note') : '',
         tags,
-        primaryTag: fm.category ? String(fm.category) : (tags[0] || null),
+        primaryTag: fm.category ? String(fm.category) : tags[0] || null,
         saveSnapshot: true,
       };
       const res = await request('POST', '/admin/entries', payload);
@@ -157,7 +187,9 @@ async function main() {
       console.log(`[migrate] + ${col.type.padEnd(8)} ${slug} ${isPrivate ? '(PRIVATE)' : ''}`);
     }
   }
-  console.log(`[migrate] 完成：新增 ${created} 篇，已存在跳过 ${skipped} 篇（全部写入 MySQL，未提交任何 Markdown 源文件到 Git）。`);
+  console.log(
+    `[migrate] 完成：新增 ${created} 篇，已存在跳过 ${skipped} 篇（全部写入 MySQL，未提交任何 Markdown 源文件到 Git）。`,
+  );
 }
 
 main().catch((err) => {

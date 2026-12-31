@@ -10,7 +10,9 @@ const env = {
 };
 const mvnCmd = resolveMavenCommand(env);
 
-console.log('[backend-test] 使用独立测试库 steph_site_test 运行 Spring Boot 单元测试与数据库集成测试…');
+console.log(
+  '[backend-test] 使用独立测试库 steph_site_test 运行 Spring Boot 单元测试与数据库集成测试…',
+);
 const redis = await ensureRedis(env);
 try {
   await runCommand(mvnCmd, ['test'], {

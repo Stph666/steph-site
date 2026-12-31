@@ -178,6 +178,9 @@ public class EntryService {
         String status = normalizeStatus(req.status() == null || req.status().isBlank() ? EntryEntity.STATUS_DRAFT : req.status());
         String visibility = normalizeVisibility(req.visibility() == null || req.visibility().isBlank() ? EntryEntity.VISIBILITY_PUBLIC : req.visibility());
         String title = cleanTitle(req.title());
+        if (EntryEntity.STATUS_PUBLISHED.equals(status)) {
+            requireValidPublishTitle(title);
+        }
         String baseSlug = SlugUtils.toSlug(req.slug() != null && !req.slug().isBlank() ? req.slug() : title);
         String slug = ensureUniqueSlug(type, baseSlug, null);
 
@@ -219,6 +222,10 @@ public class EntryService {
         String nextStatus = req.status() == null ? current.getStatus() : normalizeStatus(req.status());
         String nextVisibility = req.visibility() == null ? current.getVisibility() : normalizeVisibility(req.visibility());
         String nextTitle = req.title() == null ? current.getTitle() : cleanTitle(req.title());
+        if (EntryEntity.STATUS_PUBLISHED.equals(nextStatus)
+                && (req.title() != null || !EntryEntity.STATUS_PUBLISHED.equals(current.getStatus()))) {
+            requireValidPublishTitle(nextTitle);
+        }
         String nextSlug = current.getSlug();
         if (req.slug() != null && !req.slug().isBlank()) {
             String desired = SlugUtils.toSlug(req.slug());
@@ -606,6 +613,12 @@ public class EntryService {
                 .filter(w -> w.matches(".*[A-Za-z0-9].*")).count();
         if (cjk == 0 && words == 0) return 0;
         return Math.max(1, (int) Math.ceil(cjk / 350.0 + words / 200.0));
+    }
+
+    private static void requireValidPublishTitle(String title) {
+        if (title == null || title.isBlank() || "未命名内容".equals(title)) {
+            throw BusinessException.badRequest("TITLE_REQUIRED", "发布内容需要填写有效标题");
+        }
     }
 
     private static String cleanTitle(String title) {

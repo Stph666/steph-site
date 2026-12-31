@@ -255,6 +255,30 @@ class SiteIntegrationTest {
     }
 
     @Test
+    void publishTitleTagAndUrlValidationWork() {
+        var blankPublish = assertThrows(com.steph.site.common.BusinessException.class, () ->
+                createEntry("BLOG", "   ", "it-blank-publish", "正文", "PUBLISHED", "PUBLIC", List.of()));
+        assertEquals("TITLE_REQUIRED", blankPublish.getCode());
+
+        Views.EntryDetail untitledDraft = createEntry("BLOG", null, "it-untitled-draft", "正文",
+                "DRAFT", "PUBLIC", List.of("Java ", " java", "Java", "Spring   Boot", "   "));
+        assertEquals("未命名内容", untitledDraft.title());
+        assertEquals(List.of("Java", "Spring Boot"), untitledDraft.tags().stream().map(Views.TagItem::name).toList());
+
+        var stillBlankPublish = assertThrows(com.steph.site.common.BusinessException.class, () ->
+                entryService.update(untitledDraft.id(), new Requests.UpdateEntryRequest(
+                        untitledDraft.lockVersion(), null, null, null, null, null, "PUBLISHED", null,
+                        null, null, null, null, null, null, null, false)));
+        assertEquals("TITLE_REQUIRED", stillBlankPublish.getCode());
+
+        var badUrl = assertThrows(com.steph.site.common.BusinessException.class, () ->
+                entryService.create(new Requests.CreateEntryRequest(
+                        "PROJECT", "合法标题", "it-bad-url", null, null, "DRAFT", "PUBLIC", false,
+                        null, "javascript:alert(1)", null, null, null, null, false)));
+        assertEquals("INVALID_URL", badUrl.getCode());
+    }
+
+    @Test
     void signedPreviewAllowsDraftAndRejectsTampering() throws Exception {
         Views.EntryDetail draft = createEntry("BLOG", "私密预览", null, "PREVIEW_BODY_MARKER_7788",
                 "DRAFT", "PRIVATE", List.of());

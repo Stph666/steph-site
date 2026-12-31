@@ -20,7 +20,7 @@
 
 公共页面路由：
 
-- `/` 首页（句号演员动效 + 最新内容 + 精选项目）
+- `/` 首页（Lottie 首屏动效 + 精选项目 + 最新文章）
 - `/blog`、`/blog/[slug]` 技术博客列表与详情
 - `/projects`、`/projects/[slug]` 项目作品列表与详情
 - `/fragments`、`/fragments/[slug]` 个人随笔
@@ -116,13 +116,20 @@
 npm run dev              # 启动隔离 Redis + Spring Boot + Nuxt SSR（单前端端口 3000）
 npm run build            # 类型检查共享 Markdown 包并构建 Nuxt 生产产物（.output）
 npm run typecheck        # packages/markdown 与 apps/web 的 TypeScript 检查
-npm run lint             # ESLint（0 warning 要求）
+npm run lint             # ESLint
+npm run format:check     # Prettier 格式检查（npm run format 自动修复）
 npm test                 # packages/markdown 单元测试
-npm run test:backend     # 后端 14 项单元与集成测试（连接独立测试库 steph_site_test）
+npm run test:backend     # 后端单元与数据库集成测试（连接独立测试库 steph_site_test）
 
-# 以下两个脚本需后端（8080）与 Nuxt（3000）已启动：
-npm run test:e2e         # 同源登录、SSR 写作台、401 过期重登不丢稿、深链与私密预览等端到端验收
-npm run test:motion      # 首屏句号动效像素落点、浅/深主题、对比度、减弱动效、无 JS 与移动端验收
+# 以下脚本需后端（8080）与 Nuxt（3000）已启动：
+npm run test:e2e           # 同源登录、SSR 写作台、私密隔离、SEO/301/404、键盘导航与标签筛选验收
+npm run test:motion        # 首屏 Lottie 动效、零静态闪屏、浅/深主题、减弱动效、无 JS 与移动端验收
+npm run test:interactions  # 滚动入场、悬停微交互、下拉面板与悬浮胶囊导航验收
+```
+
+浏览器验收脚本默认使用本机 Edge（Windows）或 Playwright Chromium（macOS/Linux），可通过环境变量 `PLAYWRIGHT_CHANNEL`（如 `chrome`）或 `CHROME_PATH`（可执行文件路径）覆盖。
+
+```bash
 ```
 
 ---
@@ -151,4 +158,4 @@ Compose 包含 `mysql`、`redis`、`api`、`web`（Nuxt SSR）和 `gateway`（�
 
 - 公网流量进入 `gateway`（默认映射宿主机 `8088` 端口，`DOCKER_GATEWAY_PORT` 可改）。
 - Nginx 将 `/api/` 代理到 Spring Boot，将 `/uploads/` 直接指向共享媒体卷，其余所有路径（包括 `/`、`/admin`、`/login`、`/preview`）统一代理给 Nuxt `web` 服务。
-- 生产环境请配置反向代理 HTTPS，并将 `COOKIE_SECURE=true`、`ALLOWED_ORIGINS` 与 `PUBLIC_WEB_URL` 设置为正式域名。
+- 生产环境请配置反向代理 HTTPS，并将 `COOKIE_SECURE=true`、`ALLOWED_ORIGINS`、`PUBLIC_WEB_URL` 与 `NUXT_PUBLIC_SITE_URL` 设置为正式站点域名（`NUXT_PUBLIC_SITE_URL` 决定页面 canonical、Open Graph URL、`sitemap.xml` 与 `robots.txt` 中的绝对地址）。

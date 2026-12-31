@@ -9,7 +9,14 @@
     <section class="page-shell list-area" aria-label="文章列表">
       <div class="filter-bar">
         <div class="filter-tags" aria-label="标签筛选">
-          <button type="button" class="tag-pill tag-btn" :class="{ 'is-active': !activeTag }" @click="setTag('')">全部</button>
+          <button
+            type="button"
+            class="tag-pill tag-btn"
+            :class="{ 'is-active': !activeTag }"
+            @click="setTag('')"
+          >
+            全部
+          </button>
           <button
             v-for="t in publicTags"
             :key="t.id"
@@ -17,7 +24,9 @@
             class="tag-pill tag-btn"
             :class="{ 'is-active': activeTag === t.slug }"
             @click="setTag(activeTag === t.slug ? '' : t.slug)"
-          >#{{ t.name }} <span class="tag-count">{{ t.entryCount }}</span></button>
+          >
+            #{{ t.name }} <span class="tag-count">{{ t.entryCount }}</span>
+          </button>
         </div>
         <input
           :value="searchInput"
@@ -32,12 +41,28 @@
       <div v-if="result.list.length" class="posts-list">
         <PostRow v-for="post in result.list" :key="post.id" :post="post" />
       </div>
-      <div v-else class="empty-state">{{ hasFilter ? '没有找到匹配的文章，换个关键词或标签试试。' : '这里还没有公开的文章。' }}</div>
+      <div v-else class="empty-state">
+        {{ hasFilter ? '没有找到匹配的文章，换个关键词或标签试试。' : '这里还没有公开的文章。' }}
+      </div>
 
       <nav v-if="totalPages > 1" class="pagination" aria-label="分页">
-        <button type="button" class="btn-secondary btn-sm" :disabled="page <= 1" @click="goPage(page - 1)"><span class="btn-inner">← 上一页</span></button>
+        <button
+          type="button"
+          class="btn-secondary btn-sm"
+          :disabled="page <= 1"
+          @click="goPage(page - 1)"
+        >
+          <span class="btn-inner">← 上一页</span>
+        </button>
         <span>第 {{ page }} / {{ totalPages }} 页（共 {{ result.total }} 篇）</span>
-        <button type="button" class="btn-secondary btn-sm" :disabled="page >= totalPages" @click="goPage(page + 1)"><span class="btn-inner">下一页 →</span></button>
+        <button
+          type="button"
+          class="btn-secondary btn-sm"
+          :disabled="page >= totalPages"
+          @click="goPage(page + 1)"
+        >
+          <span class="btn-inner">下一页 →</span>
+        </button>
       </nav>
     </section>
   </div>
@@ -53,7 +78,9 @@ const queryQ = computed(() => String(route.query.q || ''));
 const searchInput = ref(queryQ.value);
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-const tagsPromise = useAsyncData('public-tags', () => fetchPublic<PublicTag[]>('/tags').catch(() => []));
+const tagsPromise = useAsyncData('public-tags', () =>
+  fetchPublic<PublicTag[]>('/tags').catch(() => []),
+);
 const { data: tagData } = tagsPromise;
 const publicTags = computed(() => (tagData.value || []).filter((t) => t.entryCount > 0));
 

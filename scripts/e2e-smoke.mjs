@@ -1,6 +1,5 @@
-import fs from 'node:fs';
-import { chromium } from 'playwright-core';
 import { loadDotEnv } from './lib/env.mjs';
+import { launchBrowser } from './lib/browser.mjs';
 
 const env = loadDotEnv();
 const API_URL = (process.env.E2E_API_URL || env.BACKEND_E2E_URL || 'http://localhost:8080').replace(
@@ -11,18 +10,6 @@ const WEB_URL = (process.env.E2E_WEB_URL || 'http://localhost:3000').replace(/\/
 const ADMIN_URL = (process.env.ADMIN_URL || `${WEB_URL}/admin`).replace(/\/+$/, '');
 const username = process.env.ADMIN_INITIAL_USERNAME || env.ADMIN_INITIAL_USERNAME || 'admin';
 const password = process.env.ADMIN_INITIAL_PASSWORD || env.ADMIN_INITIAL_PASSWORD || '';
-
-function findBrowserExecutable() {
-  const candidates = [
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '',
-    process.env.CHROME_PATH || '',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-  ].filter(Boolean);
-  return candidates.find((p) => fs.existsSync(p)) || undefined;
-}
 
 function assert(cond, msg) {
   if (!cond) throw new Error(`断言失败：${msg}`);
@@ -183,6 +170,33 @@ async function main() {
     },
   );
 
+  await run('SEO robots.txt, trailing-slash 301, legacy 301 and SSR 404 status codes', async () => {
+    const robots = await fetch(`${WEB_URL}/robots.txt`);
+    const robotsText = await robots.text();
+    assert(robots.status === 200, `robots.txt expected 200 got ${robots.status}`);
+    assert(robotsText.includes('Sitemap:'), 'robots.txt missing Sitemap directive');
+    assert(!robotsText.includes('Disallow:'), 'robots.txt must not Disallow pages using noindex');
+
+    const sitemap = await fetch(`${WEB_URL}/sitemap.xml`);
+    assert(
+      sitemap.status === 200 && (sitemap.headers.get('content-type') || '').includes('xml'),
+      'sitemap.xml must return 200 XML',
+    );
+
+    const legacy = await fetch(`${WEB_URL}/essays`, { redirect: 'manual' });
+    assert(
+      legacy.status === 301 && (legacy.headers.get('location') || '').startsWith('/fragments'),
+      `legacy /essays must return HTTP 301, got ${legacy.status}`,
+    );
+    const slash = await fetch(`${WEB_URL}/blog/`, { redirect: 'manual' });
+    assert(slash.status === 301, `/blog/ must return real HTTP 301 got ${slash.status}`);
+
+    const missingPage = await fetch(`${WEB_URL}/no-such-page-e2e-404`);
+    assert(missingPage.status === 404, `unknown page expected HTTP 404 got ${missingPage.status}`);
+    const missingSlug = await fetch(`${WEB_URL}/blog/no-such-slug-e2e-404`);
+    assert(missingSlug.status === 404, `unknown slug expected HTTP 404 got ${missingSlug.status}`);
+  });
+
   await run(
     'trash rules: soft-delete keeps content restorable, hard-delete only allowed in trash',
     async () => {
@@ -194,7 +208,7 @@ async function main() {
 
   let browser = null;
   try {
-    browser = await chromium.launch({ headless: true, executablePath: findBrowserExecutable() });
+    browser = await launchBrowser();
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
 
@@ -359,6 +373,75 @@ async function main() {
         (await page.locator('.site-footer').count()) === 1,
         'public page should keep footer for owner too',
       );
+    });
+
+    await run('keyboard skip link focuses main content and Escape closes mega menu', async () => {
+      await page.goto(`${WEB_URL}/blog`, { waitUntil: 'networkidle' });
+      await page.keyboard.press('Tab');
+      assert(
+        await page.evaluate(() => document.activeElement?.classList.contains('skip-link')),
+        'first Tab press must focus the skip-to-content link',
+      );
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(200);
+      assert(
+        await page.evaluate(() => document.activeElement?.id === 'main-content'),
+        'activating skip link must move focus to #main-content',
+      );
+
+      await page.locator('.desktop-nav a[aria-expanded]').first().hover();
+      await page.waitForSelector('.site-header.has-submenu', { timeout: 5000 });
+      await page.waitForFunction(
+        () => {
+          const el = document.querySelector('.mega-collapse');
+          return Boolean(el && el.getBoundingClientRect().height > 100);
+        },
+        null,
+        { timeout: 5000 },
+      );
+      const expandedBox = await page.locator('.mega-collapse').boundingBox();
+      assert(
+        Boolean(expandedBox && expandedBox.height > 100),
+        'mega menu expands to visible height',
+      );
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.site-header:not(.has-submenu)', { timeout: 5000 });
+      await page.waitForTimeout(450);
+      const collapsedBox = await page.locator('.mega-collapse').boundingBox();
+      assert(
+        Boolean(!collapsedBox || collapsedBox.height < 5),
+        `Escape must collapse mega menu height, got ${collapsedBox?.height}`,
+      );
+    });
+
+    await run('detail tag link filters within its own module list', async () => {
+      const tagName = `E2EProj${Date.now().toString().slice(-6)}`;
+      const created = await api.req('POST', '/api/v1/admin/entries', {
+        type: 'PROJECT',
+        title: `E2E 项目标签测试 ${tagName}`,
+        contentMd: '项目标签筛选验证',
+        status: 'PUBLISHED',
+        visibility: 'PUBLIC',
+        tags: [tagName],
+      });
+      assert(created.status === 200, `create tagged project failed: ${created.status}`);
+      const projId = created.data.data.id;
+      const slug = created.data.data.slug;
+      try {
+        await page.goto(`${WEB_URL}/projects/${encodeURIComponent(slug)}`, {
+          waitUntil: 'networkidle',
+        });
+        await page.locator('.tag-row a.tag-pill').first().click();
+        await page.waitForURL(
+          (u) => u.pathname === '/projects' && Boolean(u.searchParams.get('tag')),
+        );
+        await page.waitForSelector('.projects-grid .project-card', { timeout: 5000 });
+        const gridText = await page.locator('.projects-grid').innerText();
+        assert(gridText.includes('E2E 项目标签测试'), 'filtered project not visible on /projects');
+      } finally {
+        await api.req('DELETE', `/api/v1/admin/entries/${projId}`);
+        await api.req('DELETE', `/api/v1/admin/trash/${projId}`);
+      }
     });
 
     await ctx.close();

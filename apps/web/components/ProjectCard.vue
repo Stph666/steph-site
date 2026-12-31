@@ -6,53 +6,121 @@
       :aria-label="project.title"
     >
       <div class="cover">
-        <img
-          v-if="project.coverUrl"
-          :src="project.coverUrl"
-          :alt="project.title"
-          loading="lazy"
-          class="cover-img"
-        />
-        <div v-else class="cover-fallback">
-          <span class="cover-kicker">{{ primaryLabel }}</span>
-          <span class="cover-monogram">{{ monogram }}</span>
+        <div class="cover-media">
+          <video
+            v-if="isVideoCover"
+            :src="project.coverUrl || ''"
+            class="cover-img"
+            autoplay
+            loop
+            muted
+            playsinline
+          />
+          <img
+            v-else-if="project.coverUrl"
+            :src="project.coverUrl"
+            :alt="project.title"
+            loading="lazy"
+            class="cover-img"
+          />
+          <ProjectPreviewArt v-else class="cover-fallback" :project="project" />
         </div>
+
         <div class="cover-overlay" aria-hidden="true">
           <span class="cover-cta">查看详情 ↗</span>
         </div>
       </div>
     </NuxtLink>
 
-    <div class="p-meta">{{ metaLine }}</div>
-    <h3 class="p-title">
-      <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`">{{ project.title }}</NuxtLink>
-    </h3>
-    <p v-if="project.summary" class="p-desc">{{ project.summary }}</p>
+    <div class="p-meta-row">
+      <div class="p-meta-left">
+        <span class="p-badge" :class="badgeClass" aria-hidden="true">
+          <svg
+            v-if="badgeIcon === 'vision'"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <svg
+            v-else-if="badgeIcon === 'rag'"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <path d="M8 9h8M8 12h5" />
+          </svg>
+          <svg
+            v-else-if="badgeIcon === 'drive'"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 2v20M4 5l3-2 3 2M14 19l3 2 3-2" opacity=".55" />
+            <rect x="8" y="6" width="8" height="12" rx="2.5" />
+          </svg>
+          <svg
+            v-else
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m8 7-5 5 5 5M16 7l5 5-5 5M13 4l-2 16" />
+          </svg>
+        </span>
 
-    <div class="p-foot">
-      <div class="tags">
-        <NuxtLink
-          v-for="t in project.tags.slice(0, 3)"
-          :key="t.id"
-          :to="`/blog?tag=${encodeURIComponent(t.slug)}`"
-          class="tag"
-          >#{{ t.name }}</NuxtLink
-        >
+        <div class="p-headings">
+          <h3 class="p-title">
+            <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`">{{
+              project.title
+            }}</NuxtLink>
+          </h3>
+          <p class="p-sub">{{ subLine }}</p>
+        </div>
       </div>
-      <div class="p-links">
+
+      <div class="p-side-links">
         <NuxtLink v-if="session.user.value" :to="`/admin?entry=${project.id}`" class="edit-link"
           >编辑</NuxtLink
-        >
-        <NuxtLink :to="`/projects/${encodeURIComponent(project.slug)}`" class="detail-link"
-          >详情</NuxtLink
         >
         <a
           v-if="project.repoUrl"
           :href="project.repoUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="repo-link"
-          >源码 ↗</a
+          class="repo-btn"
+          aria-label="查看源码"
+          title="查看源码"
+          >↗</a
+        >
+        <NuxtLink
+          :to="`/projects/${encodeURIComponent(project.slug)}`"
+          class="detail-link"
+          aria-label="查看项目详情"
+          >→</NuxtLink
         >
       </div>
     </div>
@@ -65,104 +133,121 @@ import type { EntrySummary } from '~/composables/useSiteData';
 const props = defineProps<{ project: EntrySummary }>();
 const session = useSession();
 
-const primaryLabel = computed(() => {
-  const primary = props.project.tags.find((t) => t.primary) || props.project.tags[0];
-  return primary ? `# ${primary.name}` : 'PROJECT';
+const isVideoCover = computed(() => /\.(mp4|webm|mov)(\?.*)?$/i.test(props.project.coverUrl || ''));
+
+const badgeIcon = computed<'vision' | 'rag' | 'drive' | 'code'>(() => {
+  const hay =
+    `${props.project.title} ${props.project.summary || ''} ${(props.project.tags || []).map((t) => t.name).join(' ')}`.toLowerCase();
+  if (/钢|缺陷|视觉|检测|yolo|opencv|defect/.test(hay)) return 'vision';
+  if (/rag|向量|知识库|检索|问答|agent|chroma|llm/.test(hay)) return 'rag';
+  if (/carla|自动驾驶|驾驶|仿真|webots/.test(hay)) return 'drive';
+  return 'code';
 });
-const monogram = computed(() => props.project.title.trim().slice(0, 1).toUpperCase());
-const metaLine = computed(() => {
-  const parts = [
-    primaryLabel.value !== 'PROJECT' ? primaryLabel.value.replace('# ', '') : '项目作品',
-    formatDate(props.project.updatedAt || props.project.publishedAt).slice(0, 4),
-  ];
-  return parts.filter(Boolean).join(' · ');
+
+const badgeClass = computed(() => `badge-${badgeIcon.value}`);
+
+const subLine = computed(() => {
+  const tag = props.project.tags.find((t) => t.primary) || props.project.tags[0];
+  if (tag) return tag.name;
+  return '项目作品';
 });
 </script>
 
 <style scoped>
 .project-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 18px;
+  position: relative;
+  background: var(--jitter-card-bg, #f2f1f3);
+  border: 0;
+  border-radius: 32px;
+  padding: 26px 26px 24px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   transition:
-    border-color 0.3s var(--ease-out),
-    box-shadow 0.45s var(--ease-out),
-    transform 0.6s var(--ease-spring);
+    transform 0.65s var(--ease-overshoot),
+    background-color 0.35s var(--ease-out);
+}
+@media (min-width: 1441px) {
+  .project-card {
+    border-radius: 38px;
+    padding: 32px 32px 28px;
+  }
 }
 @media (hover: hover) {
   .project-card:hover {
-    border-color: rgba(181, 147, 255, 0.6);
-    box-shadow: var(--shadow-card-hover);
     transform: translateY(-6px);
+    background: var(--jitter-card-bg-hover, #eeedf1);
   }
 }
+
 .cover-link {
   display: block;
 }
 .cover {
-  height: 148px;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  overflow: hidden;
-  margin-bottom: 16px;
   position: relative;
+  aspect-ratio: 16 / 10.2;
+  border-radius: 22px;
+  background: #eceaf2;
+  overflow: hidden;
+  margin-bottom: 22px;
+  isolation: isolate;
+}
+.cover-media {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
 }
 .cover-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.65s var(--ease-out);
+  transition: transform 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 .cover-fallback {
-  height: 100%;
-  width: 100%;
-  background: linear-gradient(135deg, var(--accent-soft), var(--surface-strong));
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 16px 18px;
-  transition: transform 0.65s var(--ease-out);
+  transition: transform 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 .project-card:hover .cover-img,
-.project-card:focus-within .cover-img,
-.project-card:hover .cover-fallback,
-.project-card:focus-within .cover-fallback {
+.project-card:focus-within .cover-img {
   transform: scale(1.08);
 }
+.project-card:hover .cover-fallback,
+.project-card:focus-within .cover-fallback {
+  transform: scale(1.02);
+}
+
 .cover-overlay {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(22, 15, 38, 0.38);
+  background: rgba(22, 16, 38, 0.28);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   opacity: 0;
   pointer-events: none;
-  transition:
-    opacity 0.3s var(--ease-out),
-    backdrop-filter 0.3s var(--ease-out);
+  transition: opacity 0.3s var(--ease-out);
+  z-index: 3;
 }
 .cover-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 20px;
+  height: 52px;
+  padding: 8px 32px;
   border-radius: 999px;
-  background: var(--accent);
+  background: #b593ff;
   color: #19171c;
-  font-size: 13px;
+  font-family: 'Inter Tight Variable', Inter, 'PingFang SC', sans-serif;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  box-shadow: 0 12px 28px rgba(15, 10, 28, 0.28);
+  letter-spacing: -0.02em;
+  box-shadow: 0 18px 34px rgba(15, 10, 28, 0.22);
   opacity: 0;
   transform: scale(0.65) translateY(12px);
   transition:
-    transform 0.55s var(--ease-spring),
+    transform 0.55s var(--ease-overshoot),
     opacity 0.22s var(--ease-out);
 }
 .project-card:hover .cover-overlay,
@@ -173,38 +258,65 @@ const metaLine = computed(() => {
 .project-card:focus-within .cover-cta {
   opacity: 1;
   transform: scale(1) translateY(0);
-  transition-delay: 0.05s, 0.05s;
+  transition-delay: 0.04s, 0.04s;
 }
-.cover-kicker {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--accent-deep);
+
+.p-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
-.cover-monogram {
-  align-self: flex-end;
-  font-family: 'Inter Tight Variable', sans-serif;
-  font-size: 44px;
-  font-weight: 800;
-  line-height: 0.9;
-  letter-spacing: -0.05em;
-  color: var(--accent);
+.p-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
 }
-.p-meta {
-  font-size: 12px;
-  color: var(--soft);
-  margin-bottom: 7px;
+.p-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  box-shadow: 0 8px 16px -6px rgba(25, 23, 28, 0.22);
+  transition: transform 0.55s var(--ease-overshoot);
+}
+.badge-vision {
+  background: #19171c;
+  color: #50b8ff;
+}
+.badge-rag {
+  background: #19171c;
+  color: #b593ff;
+}
+.badge-drive {
+  background: #19171c;
+  color: #5ff2b3;
+}
+.badge-code {
+  background: #19171c;
+  color: #ffd166;
+}
+.project-card:hover .p-badge {
+  transform: scale(1.1) rotate(-6deg);
+}
+
+.p-headings {
+  min-width: 0;
 }
 .p-title {
-  font-size: 17.5px;
-  font-weight: 730;
-  margin: 0 0 8px;
-  letter-spacing: -0.015em;
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-family: 'Inter Tight Variable', Inter, 'PingFang SC', sans-serif;
+  font-size: 20px;
+  font-weight: 750;
+  margin: 0 0 5px;
+  letter-spacing: -0.022em;
+  line-height: 1.28;
+  text-wrap: pretty;
+  color: var(--ink);
 }
 .p-title a {
   transition: color 0.25s var(--ease-out);
@@ -212,77 +324,85 @@ const metaLine = computed(() => {
 .p-title a:hover {
   color: var(--accent-deep);
 }
-.p-desc {
-  font-size: 13.5px;
+.p-sub {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--muted);
-  line-height: 1.65;
-  margin: 0 0 14px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  line-height: 1.4;
   overflow: hidden;
-  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.p-foot {
+
+.p-side-links {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
+  gap: 8px;
+  flex-shrink: 0;
 }
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.tag {
-  font-size: 11.5px;
+.edit-link {
+  font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  padding: 3px 9px;
-  border-radius: 999px;
-  transition:
-    transform 0.45s var(--ease-overshoot),
-    background-color 0.2s var(--ease-out),
-    color 0.2s var(--ease-out),
-    border-color 0.2s var(--ease-out);
+  padding: 4px 8px;
+  border-radius: 8px;
 }
-.tag:hover {
-  transform: scale(1.08);
+.edit-link:hover {
   background: var(--accent-soft);
-  color: var(--accent-deep);
-  border-color: rgba(181, 147, 255, 0.5);
-}
-.tag:active {
-  transform: scale(0.94);
-}
-.p-links {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-  font-weight: 700;
   color: var(--accent-deep);
 }
 .detail-link,
-.repo-link {
-  white-space: nowrap;
+.repo-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-repeat: no-repeat;
-  background-position: left bottom;
-  background-size: 0% 1.5px;
+  justify-content: center;
+  font-size: 17px;
+  background: var(--card-bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
   transition:
-    transform 0.4s var(--ease-spring),
-    background-size 0.3s var(--ease-out);
+    transform 0.55s var(--ease-overshoot),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
 }
 .detail-link:hover,
-.repo-link:hover {
-  transform: translateX(2px);
-  background-size: 100% 1.5px;
+.repo-btn:hover {
+  background: #b593ff;
+  border-color: #b593ff;
+  color: #19171c;
+  transform: scale(1.1);
+}
+.project-card:hover .detail-link {
+  transform: translateX(3px) scale(1.08);
+}
+
+@media (max-width: 640px) {
+  .project-card {
+    border-radius: 26px;
+    padding: 18px 18px 18px;
+  }
+  .cover {
+    border-radius: 16px;
+    margin-bottom: 16px;
+    aspect-ratio: 16 / 11;
+  }
+  .p-badge {
+    width: 40px;
+    height: 40px;
+  }
+  .p-title {
+    font-size: 17px;
+  }
+  .p-sub {
+    font-size: 12.5px;
+  }
+  .repo-btn {
+    display: none;
+  }
 }
 </style>

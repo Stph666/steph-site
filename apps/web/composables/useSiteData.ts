@@ -71,7 +71,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   githubUrl: 'https://github.com/Stph666',
   email: '',
   heroLead: '计算机专业在读，做代码，也记录具体的生活。',
-  heroSub: '这里是我的技术博客、项目作品与日常随笔。把做过的东西讲清楚，也给自己留一块安静写字的地方。',
+  heroSub:
+    '这里是我的技术博客、项目作品与日常随笔。把做过的东西讲清楚，也给自己留一块安静写字的地方。',
   giscusEnabled: 'false',
   giscusRepo: '',
   giscusRepoId: '',
@@ -89,7 +90,9 @@ export async function fetchPublic<T>(
   path: string,
   params?: Record<string, string | number | boolean | undefined>,
 ): Promise<T> {
-  const res = await $fetch<{ code: string; data: T; message?: string }>(publicApiUrl(path), { params });
+  const res = await $fetch<{ code: string; data: T; message?: string }>(publicApiUrl(path), {
+    params,
+  });
   return res.data;
 }
 
@@ -102,7 +105,10 @@ export function useSiteSettings() {
       return { ...DEFAULT_SITE_SETTINGS };
     }
   });
-  const settings = computed<SiteSettings>(() => ({ ...DEFAULT_SITE_SETTINGS, ...(data.value || {}) }));
+  const settings = computed<SiteSettings>(() => ({
+    ...DEFAULT_SITE_SETTINGS,
+    ...(data.value || {}),
+  }));
   return { settings, refreshSettings: refresh };
 }
 

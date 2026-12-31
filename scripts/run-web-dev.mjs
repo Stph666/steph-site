@@ -3,7 +3,8 @@ import { ROOT_DIR, getBaseEnv, localTempEnv, runCommand } from './lib/env.mjs';
 const env = {
   ...getBaseEnv(),
   ...localTempEnv(),
-  NUXT_API_INTERNAL: process.env.NUXT_API_INTERNAL || getBaseEnv().NUXT_API_INTERNAL || 'http://127.0.0.1:8080',
+  NUXT_API_INTERNAL:
+    process.env.NUXT_API_INTERNAL || getBaseEnv().NUXT_API_INTERNAL || 'http://127.0.0.1:8080',
 };
 
 try {

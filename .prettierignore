@@ -1,0 +1,9 @@
+node_modules/
+**/node_modules/
+.output/
+.nuxt/
+.cache/
+dist/
+**/target/
+package-lock.json
+apps/web/assets/animations/

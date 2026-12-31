@@ -12,7 +12,7 @@
 │  │    · 手写语义 CSS 变量（浅 / 深主题）                         │
 │  │    · SSR 渲染正文与 Shiki 代码高亮                           │
 │  └─ 同一应用内的作者路由（/admin、/admin/*、/login）             │
-│       · 极简登录卡 / Ghost 风三栏工作台（CodeMirror 6）          │
+│       · 极简登录卡 / 三栏写作工作台（CodeMirror 6）          │
 │       · Tailwind CSS v4 工具类，经 PostCSS 插件限定 .admin-scope │
 │       · Axios baseURL=/api/v1（同源，withCredentials）           │
 └───────────────┬───────────────────────────────────────────────┘

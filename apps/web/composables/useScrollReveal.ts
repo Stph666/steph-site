@@ -1,49 +1,35 @@
+import type gsap from 'gsap';
+
 /**
- * Global scroll-triggered entrance system (WAAPI-driven, like reference motion sites).
+ * Global scroll-triggered entrance system (GSAP-driven with Jitter easing curves).
  *
- * Why WAAPI instead of CSS transition classes:
- * - Scoped component CSS (e.g. `.card[data-v-x] { transition: transform, box-shadow }`)
- *   overrides shorthand `transition` from global `[data-rv]` rules and silently
- *   disables opacity/scale transitions. Web Animations run above CSS cascades so
- *   entrance animations always play cleanly without touching hover transitions.
- * - Opacity and transform-like individual properties (`translate`, `scale`) run
- *   with independent duration/easing curves (smooth opacity + spring scale/translate).
- *
- * Safety rules:
- * - Active only for `html.motion-ok`, non-reduced-motion, non-admin/preview routes.
- * - Elements above the initial fold animate on mount; below-fold elements wait for IO.
- * - Final state is completely clean: WAAPI animations cancel fill on finish and all
- *   `data-rv` markers are removed, so DOM and hover styles are never polluted.
+ * Contracts preserved:
+ * - Only active on `html.motion-ok`, non-reduced-motion, non-admin/preview routes.
+ * - Elements below the fold start at `data-rv-state="hidden"` with inline opacity/transform set
+ *   by GSAP before first paint; IntersectionObserver triggers GSAP tweens on enter.
+ * - On finish, inline props are cleared and `data-rv` / `data-rv-state` are removed so hover
+ *   transitions and component-scoped styles are never polluted.
  */
 type RevealVariant = 'pill' | 'title' | 'rise' | 'card' | 'row' | 'media' | 'prose';
 
-const INTERACTIVE_SELECTOR = [
-  '.tag-pill',
-  '.hero-pill',
-  '.eyebrow-pill',
-  '.section-eyebrow',
-  '.category-pill',
-].join(',');
+const INTERACTIVE_SELECTOR = ['.tag-pill', '.section-eyebrow', '.category-pill'].join(', ');
 
-const CARD_SELECTOR = [
-  '.project-card',
-  '.about-card',
-  '.featured-card',
-].join(',');
+const CARD_SELECTOR = ['.project-card', '.about-card', '.featured-card'].join(', ');
 
 const TITLE_SELECTOR = [
   '.page-title',
   '.section-title',
   '.about-name',
   '.hero-subpage-title',
-].join(',');
+  '.sec-main-title',
+].join(', ');
 
 const MEDIA_SELECTOR = [
   '.about-avatar-wrap',
   '.profile-card',
   '.featured-visual',
   '.markdown-body img',
-].join(',');
+].join(', ');
 
 function classify(el: HTMLElement): RevealVariant | null {
   if (el.closest('.admin-scope, .article-body, .admin-editor-wrap')) {
@@ -55,14 +41,14 @@ function classify(el: HTMLElement): RevealVariant | null {
   if (el.matches(MEDIA_SELECTOR)) return 'media';
   if (el.matches(TITLE_SELECTOR)) return 'title';
   if (el.matches(INTERACTIVE_SELECTOR)) return 'pill';
+  if (el.matches('.sec-head h2, .section-head h2, .sec-tag')) return 'title';
   return null;
 }
 
 function shouldObserve(el: HTMLElement): boolean {
-  if (el.closest('.admin-scope, [data-rv-skip], .mobile-nav-panel')) return false;
-  // Skip hero stage children: the hero timeline owns all hero text animations.
-  if (el.closest('[data-testid="hero-stage"]')) return false;
-  // Skip elements that only become visible via interactions (dropdowns, toasts, menus)
+  if (el.closest('.admin-scope, [data-rv-skip], .mobile-nav-panel, .site-header, .burger-panel'))
+    return false;
+  if (el.closest('[data-testid="hero-stage"]') || el.closest('.hero')) return false;
   if (el.closest('.mobile-nav')) return false;
   return true;
 }
@@ -74,18 +60,26 @@ function collectCandidates(root: ParentNode = document): HTMLElement[] {
   root.querySelectorAll<HTMLElement>(TITLE_SELECTOR).forEach((e) => set.add(e));
   root.querySelectorAll<HTMLElement>(INTERACTIVE_SELECTOR).forEach((e) => set.add(e));
   root.querySelectorAll<HTMLElement>(MEDIA_SELECTOR).forEach((e) => set.add(e));
-  root.querySelectorAll<HTMLElement>('.prose > h2, .prose > h3, .prose > blockquote').forEach((e) => {
-    set.add(e as HTMLElement);
-  });
-  root.querySelectorAll<HTMLElement>('.section-head .more, .sub-page .lead, .about-lead, .about-card p, .section-sub').forEach((e) => {
-    (e as HTMLElement).dataset.rvForce = 'rise';
-    set.add(e as HTMLElement);
-  });
+  root
+    .querySelectorAll<HTMLElement>('.prose > h2, .prose > h3, .prose > blockquote')
+    .forEach((e) => {
+      set.add(e as HTMLElement);
+    });
+  root
+    .querySelectorAll<HTMLElement>(
+      '.sec-head h2, .section-head h2, .sec-tag, .section-head p, .section-head .sec-more-link',
+    )
+    .forEach((e) => {
+      (e as HTMLElement).dataset.rvForce = 'rise';
+      set.add(e as HTMLElement);
+    });
   return [...set];
 }
 
 export function useScrollReveal() {
   if (!import.meta.client) return;
+
+  const { $gsap } = useNuxtApp() as unknown as { $gsap: typeof gsap };
 
   let io: IntersectionObserver | null = null;
   let mo: MutationObserver | null = null;
@@ -93,7 +87,7 @@ export function useScrollReveal() {
   let initialized = false;
   const route = useRoute();
   const timers = new Map<HTMLElement, number>();
-  const runningAnims = new Map<HTMLElement, Animation[]>();
+  const runningTweens = new Map<HTMLElement, gsap.core.Tween[]>();
   const staggerIndex = new Map<string, number>();
   let flushScheduled = false;
 
@@ -101,7 +95,7 @@ export function useScrollReveal() {
     if (!document.documentElement.classList.contains('motion-ok')) return false;
     if (mediaQuery?.matches) return false;
     const p = route.path || '';
-    if (p.startsWith('/admin') || p.startsWith('/preview')) return false;
+    if (p.startsWith('/admin') || p.startsWith('/preview') || p.startsWith('/login')) return false;
     return true;
   }
 
@@ -111,29 +105,29 @@ export function useScrollReveal() {
       window.clearTimeout(t);
       timers.delete(el);
     }
-    const anims = runningAnims.get(el);
-    if (anims) {
-      anims.forEach((a) => {
+    const tweens = runningTweens.get(el);
+    if (tweens) {
+      tweens.forEach((tw) => {
         try {
-          a.cancel();
+          tw.kill();
         } catch {
-          // already finished
+          /* noop */
         }
       });
-      runningAnims.delete(el);
+      runningTweens.delete(el);
     }
-    if (el.dataset.rv) {
+    $gsap.set(el, { clearProps: 'opacity,transform,visibility' });
+    el.style.removeProperty('--rv-delay');
+    if (el.hasAttribute('data-rv')) {
       el.removeAttribute('data-rv');
       el.removeAttribute('data-rv-state');
-      el.style.removeProperty('--rv-delay');
     }
   }
 
   function resetAll() {
     io?.disconnect();
     staggerIndex.clear();
-    const tracked = document.querySelectorAll<HTMLElement>('[data-rv]');
-    tracked.forEach((el) => clearMarkers(el));
+    document.querySelectorAll<HTMLElement>('[data-rv]').forEach((el) => clearMarkers(el));
   }
 
   function isElementVisibleInTree(el: HTMLElement): boolean {
@@ -155,11 +149,54 @@ export function useScrollReveal() {
             : `other:${Math.round(el.getBoundingClientRect().top / 140)}`;
     const idx = staggerIndex.get(groupKey) || 0;
     staggerIndex.set(groupKey, idx + 1);
-    if (variant === 'card') return Math.min(idx, 6) * 75;
-    if (variant === 'row') return Math.min(idx, 8) * 55;
-    if (variant === 'pill') return Math.min(idx, 10) * 35;
+    if (variant === 'card') return Math.min(idx, 6) * 0.075;
+    if (variant === 'row') return Math.min(idx, 8) * 0.05;
+    if (variant === 'pill') return Math.min(idx, 10) * 0.04;
     if (variant === 'prose') return 0;
-    return Math.min(idx, 3) * 50;
+    return Math.min(idx, 3) * 0.05;
+  }
+
+  function initialVars(variant: RevealVariant): gsap.TweenVars {
+    switch (variant) {
+      case 'pill':
+        return { opacity: 0, scale: 0.78 };
+      case 'card':
+        return { opacity: 0, y: 40, scale: 0.94 };
+      case 'media':
+        return { opacity: 0, scale: 0.9 };
+      case 'title':
+        return { opacity: 0, y: 28 };
+      case 'row':
+        return { opacity: 0, y: 22 };
+      case 'prose':
+        return { opacity: 0, y: 14 };
+      default:
+        return { opacity: 0, y: 24 };
+    }
+  }
+
+  function targetVars(variant: RevealVariant, delay: number, el: HTMLElement): gsap.TweenVars {
+    const dur =
+      variant === 'pill'
+        ? 0.85
+        : variant === 'card'
+          ? 0.95
+          : variant === 'media'
+            ? 0.95
+            : variant === 'row'
+              ? 0.72
+              : 0.82;
+    const ease = variant === 'row' || variant === 'prose' ? 'expo.out' : 'jitterOvershoot';
+    return {
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      duration: dur,
+      delay,
+      ease,
+      overwrite: false,
+      onComplete: () => clearMarkers(el),
+    };
   }
 
   function reveal(el: HTMLElement) {
@@ -167,73 +204,16 @@ export function useScrollReveal() {
     io?.unobserve(el);
     const variant = (el.dataset.rv || 'rise') as RevealVariant;
     const delay = staggerDelay(el, variant);
-
-    // Clear pending timer (if element re-enters quickly)
     const prevTimer = timers.get(el);
     if (prevTimer) window.clearTimeout(prevTimer);
 
-    // Ensure hidden styles are cleanly replaced before starting WAAPI
     el.dataset.rvState = 'revealing';
-
-    const animations: Animation[] = [];
-    const spring = 'cubic-bezier(0.22, 0.73, 0.3, 1.39)';
-    const back = 'cubic-bezier(0.33, 1.42, 0.05, 0.96)';
-    const outSmooth = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-    const expoOut = 'cubic-bezier(0.16, 1, 0.3, 1)';
-
     try {
-      if (variant === 'pill') {
-        animations.push(
-          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay, easing: outSmooth, fill: 'backwards' }),
-          el.animate([{ scale: '0.75' }, { scale: '1' }], { duration: 800, delay, easing: back, fill: 'backwards' }),
-        );
-      } else if (variant === 'card') {
-        animations.push(
-          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay, easing: outSmooth, fill: 'backwards' }),
-          el.animate(
-            [{ translate: '0px 34px', scale: '0.92' }, { translate: '0px 0px', scale: '1' }],
-            { duration: 860, delay, easing: spring, fill: 'backwards' },
-          ),
-        );
-      } else if (variant === 'media') {
-        animations.push(
-          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay, easing: outSmooth, fill: 'backwards' }),
-          el.animate([{ scale: '0.88' }, { scale: '1' }], { duration: 900, delay, easing: spring, fill: 'backwards' }),
-        );
-      } else if (variant === 'title') {
-        animations.push(
-          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 440, delay, easing: outSmooth, fill: 'backwards' }),
-          el.animate([{ translate: '0px 22px' }, { translate: '0px 0px' }], { duration: 820, delay, easing: back, fill: 'backwards' }),
-        );
-      } else if (variant === 'row') {
-        animations.push(
-          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay, easing: outSmooth, fill: 'backwards' }),
-          el.animate([{ translate: '0px 18px' }, { translate: '0px 0px' }], { duration: 640, delay, easing: expoOut, fill: 'backwards' }),
-        );
-      } else if (variant === 'prose') {
-        animations.push(
-          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 0, easing: outSmooth, fill: 'backwards' }),
-          el.animate([{ translate: '0px 14px' }, { translate: '0px 0px' }], { duration: 520, delay: 0, easing: expoOut, fill: 'backwards' }),
-        );
-      } else {
-        animations.push(
-          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay, easing: outSmooth, fill: 'backwards' }),
-          el.animate([{ translate: '0px 20px' }, { translate: '0px 0px' }], { duration: 720, delay, easing: expoOut, fill: 'backwards' }),
-        );
-      }
+      const tw = $gsap.to(el, targetVars(variant, delay, el));
+      runningTweens.set(el, [tw]);
     } catch {
-      // WAAPI unsupported or element detached: restore immediately
       clearMarkers(el);
-      return;
     }
-
-    runningAnims.set(el, animations);
-    Promise.all(animations.map((a) => a.finished.catch(() => undefined))).then(() => {
-      // Only clean if still owned by this run (not cancelled/re-triggered)
-      if (runningAnims.get(el) === animations) {
-        clearMarkers(el);
-      }
-    });
   }
 
   function registerElement(el: HTMLElement) {
@@ -243,24 +223,20 @@ export function useScrollReveal() {
     const variant = forced || classify(el);
     if (!variant) return;
 
-    el.dataset.rv = variant;
-    el.dataset.rvState = 'hidden';
-
     const rect = el.getBoundingClientRect();
     const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    // Hero-adjacent top elements already visible in the initial viewport reveal immediately
-    // so nothing stays hidden above the fold on pages whose headers sit at top.
-    const comfortablyInView = rect.top < vh * 0.88 && rect.bottom > 0;
+    const comfortablyInView = rect.top < vh * 0.9 && rect.bottom > 0;
+
+    el.dataset.rv = variant;
+    el.dataset.rvState = 'hidden';
+    $gsap.set(el, initialVars(variant));
+
     if (comfortablyInView) {
-      // Force initial style commit before animating to guarantee smooth first transition
-      void el.offsetHeight;
       reveal(el);
     } else {
       io?.observe(el);
-      // Safety net: never leave content permanently invisible
       const t = window.setTimeout(() => {
         if (el.dataset.rvState === 'hidden' && el.isConnected) {
-          // Only auto-reveal if still near or inside viewport (user may not have scrolled far)
           const r = el.getBoundingClientRect();
           if (r.top < vh * 1.2) reveal(el);
         }
@@ -300,19 +276,24 @@ export function useScrollReveal() {
           }
         }
       },
-      { threshold: 0.06, rootMargin: '0px 0px -7% 0px' },
+      { threshold: 0.06, rootMargin: '0px 0px -6% 0px' },
     );
 
-    mo = new MutationObserver(() => scheduleScan());
+    // Debounce bursts of DOM mutations into a single scan
+    let moTimer: number | null = null;
+    mo = new MutationObserver(() => {
+      if (!enabled()) return;
+      if (moTimer !== null) window.clearTimeout(moTimer);
+      moTimer = window.setTimeout(() => scheduleScan(), 40);
+    });
     const main = document.getElementById('main-content') || document.body;
     mo.observe(main, { childList: true, subtree: true });
 
-    // Watch route class changes that affect enabled() plus content updates
     watch(
       () => route.path,
       () => {
         resetAll();
-        window.setTimeout(scan, 60);
+        window.setTimeout(scan, 80);
       },
     );
 

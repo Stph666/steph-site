@@ -47,9 +47,11 @@ const entry = computed(() => data.value ?? null);
 const errorMessage = computed(() => {
   if (!token) return '缺少预览 token 参数，请从后台点击「预览 ↗」打开。';
   if (error.value || !data.value) {
-    return (error.value as { data?: { message?: string } } | null)?.data?.message
-      || (error.value as { message?: string } | null)?.message
-      || '预览链接无效或已过期，请在后台重新生成预览链接。';
+    return (
+      (error.value as { data?: { message?: string } } | null)?.data?.message ||
+      (error.value as { message?: string } | null)?.message ||
+      '预览链接无效或已过期，请在后台重新生成预览链接。'
+    );
   }
   return '';
 });
@@ -67,7 +69,12 @@ async function updateHtml(md: string) {
   }
 }
 if (data.value) await updateHtml(data.value.contentMd || '');
-watch(() => data.value?.contentMd, (md) => { if (md) void updateHtml(md); });
+watch(
+  () => data.value?.contentMd,
+  (md) => {
+    if (md) void updateHtml(md);
+  },
+);
 
 if (import.meta.server) {
   const event = useRequestEvent();
@@ -78,14 +85,20 @@ if (import.meta.server) {
   }
 }
 
-useSiteSeo({ title: data.value?.title || '内容预览', path: '/preview', noindex: true });
+useSiteSeo(
+  computed(() => ({
+    title: data.value?.title || '内容预览',
+    path: '/preview',
+    noindex: true,
+  })),
+);
 </script>
 
 <style scoped>
 .preview-shell {
   max-width: 820px;
   margin: 0 auto;
-  padding: 36px 24px 40px;
+  padding: 126px 24px 40px;
 }
 .preview-banner {
   background: var(--accent-soft);

@@ -69,6 +69,8 @@ jobs:
         run: npm test
       - name: ESLint
         run: npm run lint
+      - name: Prettier format check
+        run: npm run format:check
       - name: Typecheck
         run: npm run typecheck
       - name: Build web and shared markdown
@@ -133,7 +135,7 @@ jobs:
       - name: Install Node dependencies
         run: npm ci --no-audit --no-fund
       - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+        run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - name: Build backend
         run: mvn -B -DskipTests package
         working-directory: backend
@@ -162,6 +164,8 @@ jobs:
         run: node scripts/e2e-smoke.mjs
       - name: Run hero motion verification
         run: node scripts/verify-motion.mjs
+      - name: Run scroll, hover and header interaction verification
+        run: node scripts/verify-interactions.mjs
       - name: Upload QA artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v4
